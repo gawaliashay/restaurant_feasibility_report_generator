@@ -128,11 +128,6 @@ data/raw/base_docs/
 *.docx
 *.doc
 
-# =====================================
-# PRIVATE DATA
-# =====================================
-
-steps_for_improvement.md
 
 # =====================================
 # VECTOR STORES
@@ -467,3 +462,12 @@ release/
 *.jsx
 .eslintcache
 .stylelintcache
+
+
+# =====================================
+# PRIVATE DATA
+# =====================================
+
+steps_for_improvement.md
+
+uv_daily_commands.txt
