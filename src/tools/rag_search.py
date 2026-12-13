@@ -1,4 +1,4 @@
-# src/common/tools/clients/rag_client.py
+# src/tools/rag_search.py
 
 """
 RAG retrieve client for the tool registry.

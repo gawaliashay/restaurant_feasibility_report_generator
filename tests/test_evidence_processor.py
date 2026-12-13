@@ -12,7 +12,7 @@ if str(project_root) not in sys.path:
     sys.path.insert(0, str(project_root))
 
 import pytest
-from src.common.tools.evidence_processor import EvidenceProcessor
+from src.workflow.research.evidence_processor import EvidenceProcessor
 
 
 class TestEvidenceProcessor:

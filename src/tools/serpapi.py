@@ -1,4 +1,4 @@
-# src/common/tools/clients/serpapi_client.py
+# src/tools/serpapi.py
 
 """
 SerpAPI client for Google Local and Google Trends.

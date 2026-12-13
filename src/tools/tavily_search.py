@@ -1,4 +1,4 @@
-# src\common\tools\clients\tavily_client.py
+# src/tools/tavily_search.py
 
 """
 Tavily web search client.

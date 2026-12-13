@@ -1,10 +1,10 @@
-# src/common/tools/tool_pipeline.py
+# src/tools/executor.py
 
 """Validate and run a registered research tool."""
 
 from typing import Any
 
-from src.common.tools.tool_registry import TOOLS
+from src.tools.registry import TOOLS
 from src.logging_exception.logging.logger import logger
 
 

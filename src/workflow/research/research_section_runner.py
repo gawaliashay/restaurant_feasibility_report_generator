@@ -5,8 +5,8 @@
 from typing import Any
 
 from src.common.schemas import ResearchSectionResult
-from src.common.tools.evidence_processor import EvidenceProcessor
-from src.common.tools.tool_pipeline import run_tool
+from src.workflow.research.evidence_processor import EvidenceProcessor
+from src.tools.executor import run_tool
 from src.configuration.config_loader import config_loader
 from src.graph_states.workflow_states import WorkflowState
 from src.logging_exception.exception.custom_exception import CustomException

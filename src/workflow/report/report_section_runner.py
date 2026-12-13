@@ -7,7 +7,7 @@ from typing import Any
 
 from src.common.model_loader import model_loader
 from src.common.schemas import ReportSectionResult
-from src.common.tools.evidence_processor import EvidenceProcessor
+from src.workflow.research.evidence_processor import EvidenceProcessor
 from src.configuration.config_loader import config_loader
 from src.configuration.prompts_loader import prompts_loader
 from src.graph_states.workflow_states import WorkflowState

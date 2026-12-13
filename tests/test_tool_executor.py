@@ -1,5 +1,5 @@
 """
-Unit tests for Tool Pipeline.
+Unit tests for the tool executor.
 """
 
 import os
@@ -12,8 +12,8 @@ if str(project_root) not in sys.path:
 
 from unittest.mock import MagicMock, patch
 
-from src.common.tools.tool_registry import TOOLS
-from src.common.tools.tool_pipeline import _validate_params, run_tool
+from src.tools.registry import TOOLS
+from src.tools.executor import _validate_params, run_tool
 
 
 class TestToolPipeline:
@@ -26,7 +26,7 @@ class TestToolPipeline:
         assert result["status"] == "failed"
         assert "Unknown tool" in result["error"]
 
-    @patch("src.common.tools.tool_pipeline.TOOLS")
+    @patch("src.tools.executor.TOOLS")
     def test_run_tool_success(self, mock_tools):
         mock_tool = MagicMock()
         mock_tool.return_value = {"status": "success", "data": [{"result": "test"}]}
@@ -37,7 +37,7 @@ class TestToolPipeline:
         assert result["status"] == "success"
         assert result["data"] == [{"result": "test"}]
 
-    @patch("src.common.tools.tool_pipeline.TOOLS")
+    @patch("src.tools.executor.TOOLS")
     def test_run_tool_failure(self, mock_tools):
         mock_tool = MagicMock()
         mock_tool.return_value = {"status": "failed", "error": "Tool failed"}
@@ -48,7 +48,7 @@ class TestToolPipeline:
         assert result["status"] == "failed"
         assert result["error"] == "Tool failed"
 
-    @patch("src.common.tools.tool_pipeline.TOOLS")
+    @patch("src.tools.executor.TOOLS")
     def test_run_tool_exception(self, mock_tools):
         mock_tool = MagicMock()
         mock_tool.side_effect = Exception("Test exception")
