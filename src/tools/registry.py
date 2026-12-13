@@ -3,7 +3,8 @@ Registry of available research tools.
 """
 
 from src.tools.tavily_search import tavily_search
-from src.tools.serpapi import google_local, google_trends
+from src.tools.google_local import google_local
+from src.tools.google_trends import google_trends
 from src.tools.rag_search import rag_search
 
 
