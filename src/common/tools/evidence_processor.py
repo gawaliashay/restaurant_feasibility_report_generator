@@ -21,7 +21,7 @@ TITLE_FIELDS = ["title", "name"]
 URL_FIELDS = ["url", "link", "website"]
 SOURCE_FIELDS = ["source", "source_name", "type", "category"]
 EXTRA_FIELDS = [
-    "rating", "reviews", "price", "address", "hours", "score",
+    "rating", "reviews", "price", "type", "service_options", "address", "score",
     "document_name", "date", "value", "chunk_index",
 ]
 
@@ -222,8 +222,8 @@ class EvidenceProcessor:
 
     def _get_source(self, item: dict[str, Any], tool_name: str) -> str:
         """Short citation label. Never a full snippet or social caption."""
-        if tool_name == "google_maps":
-            return "google_maps"
+        if tool_name == "google_local":
+            return "google_local"
 
         metadata = item.get("metadata", {})
         if isinstance(metadata, dict) and metadata.get("document_name"):
@@ -258,4 +258,12 @@ class EvidenceProcessor:
             elif isinstance(metadata, dict) and field in metadata:
                 extra[field] = metadata[field]
 
+        if isinstance(extra.get("service_options"), dict):
+            extra["service_options"] = self._format_service_options(extra["service_options"])
+
         return extra
+
+    @staticmethod
+    def _format_service_options(options: dict[str, Any]) -> str:
+        """{"dine_in": True, "takeaway": True, "delivery": False} -> "dine-in, takeaway"."""
+        return ", ".join(name.replace("_", "-") for name, offered in options.items() if offered is True)

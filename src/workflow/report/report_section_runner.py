@@ -102,7 +102,7 @@ class ReportSectionRunner:
 
     @staticmethod
     def _mix_tools(evidence: list[dict[str, Any]], max_items: int) -> list[dict[str, Any]]:
-        """Round-robin across tools so Maps rows are not dropped behind Tavily."""
+        """Round-robin across tools so Google Local rows are not dropped behind Tavily."""
         if not evidence or max_items <= 0:
             return []
         if len(evidence) <= max_items:

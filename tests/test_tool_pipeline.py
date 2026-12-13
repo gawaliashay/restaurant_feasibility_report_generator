@@ -67,17 +67,17 @@ class TestToolPipeline:
         error = _validate_params("tavily_search", {"query": ""})
         assert error == "Missing required parameter: 'query'"
 
-    def test_validate_params_maps_missing_location(self):
-        error = _validate_params("google_maps", {"query": "restaurants in Baner"})
+    def test_validate_params_local_missing_location(self):
+        error = _validate_params("google_local", {"query": "restaurants in Baner"})
         assert error == "Missing required parameter: 'location'"
 
-    def test_validate_params_maps_empty_location(self):
-        error = _validate_params("google_maps", {"query": "restaurants in Baner", "location": ""})
+    def test_validate_params_local_empty_location(self):
+        error = _validate_params("google_local", {"query": "restaurants in Baner", "location": ""})
         assert error == "Missing required parameter: 'location'"
 
-    def test_validate_params_maps_valid(self):
+    def test_validate_params_local_valid(self):
         error = _validate_params(
-            "google_maps",
+            "google_local",
             {"query": "restaurants in Baner", "location": "Pune, Maharashtra, India"},
         )
         assert error is None

@@ -38,7 +38,7 @@ def _validate_params(tool_name: str, params: dict[str, Any]) -> str | None:
     query = params.get("query")
     if not isinstance(query, str) or not query.strip():
         return "Missing required parameter: 'query'"
-    if tool_name == "google_maps":
+    if tool_name == "google_local":
         location = params.get("location")
         if not isinstance(location, str) or not location.strip():
             return "Missing required parameter: 'location'"

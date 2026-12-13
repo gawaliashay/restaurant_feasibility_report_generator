@@ -1,4 +1,4 @@
-"""Report + compile from saved research JSON (no Maps / Tavily)."""
+"""Report + compile from saved research JSON (no Google Local / Tavily)."""
 
 import glob
 import json

@@ -42,7 +42,7 @@ research:
         - tavily_search
       queries:
         google_trends:
-          - "{restaurant_concept}"
+          - "restaurants in {city},{local_area} restaurant"
         tavily_search:
           - "{restaurant_concept} market demand trends {city} India"
           - "{restaurant_concept} consumer preferences dining trends {city} India"
@@ -52,10 +52,10 @@ research:
       enabled: true
       title: Competitive Analysis
       tools:
-        - google_maps
+        - google_local
         - tavily_search
       queries:
-        google_maps:
+        google_local:
           - "{restaurant_concept} in {local_area}, {city}"
         tavily_search:
           - "{restaurant_concept} competitors {local_area} {city} pricing menu"
@@ -65,10 +65,10 @@ research:
       enabled: true
       title: Location Analysis
       tools:
-        - google_maps
+        - google_local
         - tavily_search
       queries:
-        google_maps:
+        google_local:
           - "colleges offices in {local_area}, {city}"
           - "shopping centers in {local_area}, {city}"
           - "Corporate companies in {local_area}, {city}"

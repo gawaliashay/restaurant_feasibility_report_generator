@@ -35,7 +35,7 @@ class ResearchSectionRunner:
                 for query_template in section.get("queries", {}).get(tool_name, []):
                     query = query_template.format(**state)
                     params: dict[str, Any] = {"query": query}
-                    if tool_name == "google_maps":
+                    if tool_name == "google_local":
                         params["location"] = "{city}, {state}, {country}".format(**state)
 
                     result = run_tool(tool_name, params)

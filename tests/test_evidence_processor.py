@@ -192,3 +192,21 @@ class TestEvidenceProcessor:
         results = [{"link": "https://example.com", "content": "Content"}]
         result = processor.process("test_tool", "test_query", results)
         assert result[0]["url"] == "https://example.com"
+
+    def test_google_local_type_and_services_are_captured(self):
+        processor = EvidenceProcessor()
+        results = [{
+            "title": "Bardello", "rating": 4.7, "reviews": 194, "price": "₹400–1,400",
+            "type": "Restaurant",
+            "service_options": {"dine_in": True, "live_music": True, "delivery": False},
+        }]
+        extra = processor.process("google_local", "q", results)[0]["extra"]
+        assert extra["type"] == "Restaurant"
+        assert extra["service_options"] == "dine-in, live-music"  # offered only, as words
+
+    def test_open_closed_status_is_not_captured(self):
+        processor = EvidenceProcessor()
+        results = [{"title": "Windmill", "rating": 4.4, "hours": "Closed · Opens 11 AM"}]
+        item = processor.process("google_local", "q", results)[0]
+        assert "hours" not in item["extra"]
+        assert "Closed" not in item["content"]

@@ -4,7 +4,7 @@ reporting:
 
   common_rules: |
     Use only Insights. Do not invent names, numbers, dates, fees, or market sizes.
-    Prefer Maps rows and legal/PDF text over social posts and national TAM.
+    Prefer google_local rows and legal/PDF text over social posts and national TAM.
     Skip other-country dining surveys unless they name this city.
     Do not write N/A, Unknown, or Not specified.
     Missing table cell: leave it empty. Drop a column only if every row would be empty.
@@ -12,7 +12,7 @@ reporting:
     Short prose under each ##, then bullets for names, numbers, licenses, risks, and checklists.
     Numbered lists only for sequenced actions. Do not repeat the same fact twice.
     End each ## with *Sources: label1, label2* (at most 3: domains or PDFs).
-    Maps place names belong in tables, not citations. No bibliography.
+    google_local place names belong in tables, not citations. No bibliography.
     If Insights are rich, write a complete owner briefing — not a sketch.
     Owner priority: {special_note}
     If priority is not None/empty: weave it into relevant ## only when Insights support it.
@@ -60,9 +60,9 @@ reporting:
 
     {common_rules}
 
-    Prefer Maps. Merge duplicate names; keep Maps rating/reviews when both exist.
+    Prefer google_local. Merge duplicate names; keep google_local rating/reviews when both exist.
     Table only this cuisine/concept. Do not add a nearby restaurant that is not this concept.
-    Include a row only if Insights give a Google Maps review count of 20 or more. No Maps review count → skip the row.
+    Include a row only if Insights give a google_local review count of 20 or more. No google_local review count → skip the row.
     Table up to 10 such competitors. Do not stop at 5 if Insights list more. If fewer than 10 qualify, use all that qualify.
 
     ## Competitor Landscape
@@ -70,10 +70,10 @@ reporting:
     Mention owner-priority services (e.g. bar) only if the table/Insights show them.
     Then a markdown table of those competitors (up to 10 rows):
 
-    | Name | Rating | Maps reviews | Price | Services |
+    | Name | Rating | Google reviews | Price | Services |
     |------|--------|--------------|-------|----------|
 
-    Maps reviews = the Google Maps review count in Insights only.
+    Google reviews = the google_local review count in Insights only.
     Do not add Zomato, Swiggy, or combined-total columns — those counts are not in the tools.
     Fill cells only with values present in Insights. drop entire raw if a value is missing — never N/A.
     Prose count must match table rows.
