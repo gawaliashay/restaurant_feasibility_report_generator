@@ -471,3 +471,8 @@ release/
 steps_for_improvement.md
 
 uv_daily_commands.txt
+
+# =====================================
+# OLD RUN OUTPUTS
+# =====================================
+artifacts/
