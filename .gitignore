@@ -62,8 +62,6 @@ htmlcov/
 *.py,cover
 .hypothesis/
 .vscode-test/
-.no
-no
 
 # =====================================
 # JUPYTER NOTEBOOKS
@@ -339,9 +337,8 @@ helm/values.local.yaml
 # =====================================
 *.gcp
 .gcp/
-*.json
-!package.json
 *.key.json
+service-account*.json
 
 # =====================================
 # AZURE
@@ -395,16 +392,6 @@ helm/values.local.yaml
 *.flac
 *.aac
 *.ogg
-
-# =====================================
-# WEB FILES
-# =====================================
-*.html
-*.css
-*.js
-*.map
-*.min.js
-*.min.css
 
 # =====================================
 # NPM / NODE (if frontend exists)
