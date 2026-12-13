@@ -5,8 +5,6 @@
 import importlib
 from typing import Any
 
-from tenacity import retry, stop_after_attempt, wait_exponential
-
 from src.configuration.config_loader import config_loader
 from src.logging_exception.exception.custom_exception import CustomException
 from src.logging_exception.logging.logger import logger
@@ -30,7 +28,6 @@ class ModelLoader:
         except Exception as error:
             raise CustomException(f"Failed dynamic import: {import_path}", error)
 
-    @retry(stop=stop_after_attempt(2), wait=wait_exponential(multiplier=2, min=2, max=8))
     def get_llm(self, purpose: str) -> Any:
         provider = self.defaults.get(purpose)
         if not provider:
