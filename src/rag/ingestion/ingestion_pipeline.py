@@ -15,6 +15,9 @@ from src.rag.model_schema import DocumentChunk
 from src.rag.parser.parser import UniversalDocumentParser
 from src.rag.vector_store.vector_store import get_vector_store
 
+# Some sites (e.g. fssai.gov.in) reject the default "python-requests" User-Agent.
+_REQUEST_HEADERS = {"User-Agent": "restaurant-market-research/0.1"}
+
 
 class IngestionPipeline:
     """
@@ -80,7 +83,7 @@ class IngestionPipeline:
     def ingest_online_pdf(self, url: str) -> Dict[str, Any]:
         """Ingest a PDF from a URL."""
         try:
-            response = requests.get(url, timeout=60)
+            response = requests.get(url, headers=_REQUEST_HEADERS, timeout=60)
             response.raise_for_status()
             parsed = self.parser.parse_from_bytes(response.content, url.split('/')[-1])
             chunks = self._create_chunks(parsed)
