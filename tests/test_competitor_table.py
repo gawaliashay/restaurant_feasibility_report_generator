@@ -1,0 +1,75 @@
+"""
+Unit tests for the code-built competitor table (made-up google_local evidence).
+"""
+
+import sys
+from pathlib import Path
+
+project_root = Path(__file__).parent.parent
+if str(project_root) not in sys.path:
+    sys.path.insert(0, str(project_root))
+
+from src.workflow.report.competitor_table import build_competitor_table
+
+
+def _place(title, reviews, **changes):
+    extra = {"type": "Restaurant", "rating": 4.2, "reviews": reviews,
+             "price": "₹400–600", "service_options": "dine-in, takeout"}
+    extra.update(changes)
+    return {"tool": "google_local", "title": title, "extra": extra}
+
+
+def _rows(table):
+    return [line for line in table.splitlines() if line.startswith("| ")][1:]  # skip header
+
+
+def test_rows_are_established_places_most_reviewed_first():
+    evidence = [
+        _place("Small Cafe", 83),
+        _place("Saandan", 1770),
+        _place("Brand New Place", 19),
+        {"tool": "tavily_search", "title": "Top 10 restaurants in Kothrud", "extra": {}},
+    ]
+
+    rows = _rows(build_competitor_table(evidence))
+
+    assert rows == [
+        "| Saandan | Restaurant | 4.2 | 1,770 | ₹400–600 | dine-in, takeout |",
+        "| Small Cafe | Restaurant | 4.2 | 83 | ₹400–600 | dine-in, takeout |",
+    ]
+
+
+def test_busy_places_with_incomplete_listings_are_named_below_the_table():
+    evidence = [_place("Saandan", 1770), _place("Windmill", 3814, price=None)]
+
+    table = build_competitor_table(evidence)
+
+    assert "Windmill |" not in table
+    assert table.endswith("Also busy nearby, with incomplete Google listings: Windmill (3,814 reviews).")
+
+
+def test_duplicate_names_give_one_row_with_the_most_reviews():
+    evidence = [_place("Saandan", 1500), _place("saandan ", 1770)]
+
+    rows = _rows(build_competitor_table(evidence))
+
+    assert len(rows) == 1
+    assert "1,770" in rows[0]
+
+
+def test_pipe_in_a_name_does_not_break_the_table():
+    rows = _rows(build_competitor_table([_place("Kitchen | Bar", 50)]))
+
+    assert rows[0].startswith("| Kitchen / Bar |")
+    assert rows[0].count("|") == 7  # 6 columns
+
+
+def test_at_most_ten_rows():
+    evidence = [_place(f"Place {n}", 100 + n) for n in range(15)]
+
+    assert len(_rows(build_competitor_table(evidence))) == 10
+
+
+def test_no_table_when_no_place_has_a_complete_listing():
+    assert build_competitor_table([_place("Windmill", 3814, price=None)]) == ""
+
