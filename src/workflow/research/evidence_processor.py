@@ -7,6 +7,7 @@ Convert raw tool results into standardized evidence.
 Also: dedupe, rank, cap length, and collect sources.
 """
 
+from itertools import zip_longest
 from typing import Any
 from urllib.parse import urlparse
 
@@ -94,6 +95,14 @@ class EvidenceProcessor:
             return (1, float(score))
 
         return sorted(evidence, key=score_key, reverse=True)
+
+    @staticmethod
+    def interleave_by_query(evidence: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """Take items in turns from each search, so one search can't fill the whole budget."""
+        groups: dict[tuple, list[dict[str, Any]]] = {}
+        for item in EvidenceProcessor.sort_by_score(evidence):
+            groups.setdefault((item.get("tool"), item.get("query")), []).append(item)
+        return [item for one_round in zip_longest(*groups.values()) for item in one_round if item is not None]
 
     @staticmethod
     def limit_by_chars(

@@ -210,3 +210,18 @@ class TestEvidenceProcessor:
         item = processor.process("google_local", "q", results)[0]
         assert "hours" not in item["extra"]
         assert "Closed" not in item["content"]
+
+def test_every_search_survives_the_size_limit():
+    """Real location run: 15 scored web results filled the budget and 2 of 3 Google Local searches were lost."""
+    def items(tool, query, count, chars, score=None):
+        extra = {"score": score} if score is not None else {}
+        return [{"tool": tool, "query": query, "content": "x" * chars, "extra": extra} for _ in range(count)]
+
+    evidence = (items("tavily_search", "traffic", 15, 300, score=0.8)
+                + items("google_local", "colleges", 20, 200)
+                + items("google_local", "malls", 20, 200)
+                + items("google_local", "companies", 20, 200))
+
+    kept = EvidenceProcessor.limit_by_chars(EvidenceProcessor.interleave_by_query(evidence), 6000)
+
+    assert {item["query"] for item in kept} == {"traffic", "colleges", "malls", "companies"}
