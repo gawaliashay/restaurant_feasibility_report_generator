@@ -7,6 +7,7 @@ from typing import Any
 
 from src.common.model_loader import model_loader
 from src.common.schemas import ReportSectionResult
+from src.workflow.report.competitor_table import build_competitor_table
 from src.workflow.research.evidence_processor import EvidenceProcessor
 from src.configuration.config_loader import config_loader
 from src.configuration.prompts_loader import prompts_loader
@@ -36,12 +37,15 @@ class ReportSectionRunner:
         if not section.get("prompt"):
             return ReportSectionResult(section=section_name, status="failed", error="No prompt").model_dump()
 
-        prompt, sources = self._build_prompt(section, state)
+        competitor_table = self._competitor_table(section, state)
+        prompt, sources = self._build_prompt(section, state, competitor_table)
 
         for attempt in range(max_retries):
             try:
                 report = self._get_text(self.llm.invoke(prompt))
                 if report:
+                    if competitor_table:
+                        report = f"## Competitor Table\n{competitor_table}\n\n{report}"
                     logger.info("Report section completed", section=section_name)
                     return ReportSectionResult.model_validate({
                         "section": section_name,
@@ -69,7 +73,17 @@ class ReportSectionRunner:
             section=section_name, status="failed", error="Max retries exceeded",
         ).model_dump()
 
-    def _build_prompt(self, section: dict[str, Any], state: WorkflowState) -> tuple[str, list[str]]:
+    @staticmethod
+    def _competitor_table(section: dict[str, Any], state: WorkflowState) -> str:
+        """Code-built table for sections with `competitor_table: true` in configs.yaml."""
+        if not section.get("competitor_table"):
+            return ""
+        research = state.get("research_results", {}).get(section.get("research_section"), {})
+        return build_competitor_table(research.get("evidence", []))
+
+    def _build_prompt(
+        self, section: dict[str, Any], state: WorkflowState, competitor_table: str = "",
+    ) -> tuple[str, list[str]]:
         template = prompts_loader.get_prompt("reporting", section["prompt"])
         mode = config_loader.get("resource_limits.mode", "fast")
         limits = config_loader.get(f"resource_limits.{mode}", {})
@@ -90,6 +104,7 @@ class ReportSectionRunner:
 
         context["section_insights"] = formatted_evidence
         context["common_rules"] = common_rules
+        context["competitor_table"] = competitor_table or "No competitor has a complete Google listing."
         return template.format(**context), sources
 
     def _evidence_context(

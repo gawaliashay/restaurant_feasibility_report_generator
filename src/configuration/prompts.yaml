@@ -58,28 +58,19 @@ reporting:
     Insights:
     {section_insights}
 
+    Competitor table (built in code from Google Local data; the reader sees it above your text):
+    {competitor_table}
+
     {common_rules}
 
-    Prefer google_local. Merge duplicate names; keep google_local rating/reviews when both exist.
-    Table only this cuisine/concept. Do not add a nearby restaurant that is not this concept.
-    Include a row only if Insights give a google_local review count of 20 or more. No google_local review count → skip the row.
-    Table up to 10 such competitors. Do not stop at 5 if Insights list more. If fewer than 10 qualify, use all that qualify.
+    Do not write a competitor table or repeat its rows. Use its names and numbers exactly as shown.
 
     ## Competitor Landscape
-    Short prose: count, price spread, common services, standouts.
+    Short prose: how many competitors the table shows, price spread, common services, standouts.
     Mention owner-priority services (e.g. bar) only if the table/Insights show them.
-    Then a markdown table of those competitors (up to 10 rows):
-
-    | Name | Rating | Google reviews | Price | Services |
-    |------|--------|--------------|-------|----------|
-
-    Google reviews = the google_local review count in Insights only.
-    Do not add Zomato, Swiggy, or combined-total columns — those counts are not in the tools.
-    Fill cells only with values present in Insights. drop entire raw if a value is missing — never N/A.
-    Prose count must match table rows.
 
     ## Pricing and Services
-    Bullets: budget / mid / premium from stated prices; dominant services.
+    Bullets: budget / mid / premium from the table's prices, naming which competitors fall in each; dominant services from its Services column.
 
     ## Positioning Gaps
     Bullets — only gaps the table/Insights prove (e.g. no exclusive Italian if stated).

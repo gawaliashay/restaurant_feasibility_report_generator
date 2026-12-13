@@ -235,3 +235,66 @@ class TestReportSectionRunner:
         # Test with object containing string content
         result = runner._get_text("")
         assert result == ""
+
+def _competitive_state(evidence):
+    return {
+        "restaurant_concept": "multi cuisine restaurant", "investment": "", "target_demographic": "",
+        "special_note": "", "society": "", "local_area": "Kothrud", "city": "Pune",
+        "state": "Maharashtra", "country": "India", "pincode": "",
+        "research_results": {"competitive_analysis": {"evidence": evidence}},
+        "section_reports": {}, "errors": [],
+    }
+
+
+def _competitive_config(competitor_table):
+    section = {"prompt": "competitive_analysis_prompt", "research_section": "competitive_analysis"}
+    if competitor_table:
+        section["competitor_table"] = True
+    return lambda key, default=None: {
+        "report.sections": {"competitive_report": section},
+        "resource_limits.mode": "fast",
+        "resource_limits.fast": {"max_tool_results_per_section": 10},
+    }.get(key, default)
+
+
+SAANDAN = {"tool": "google_local", "title": "Saandan", "content": "Saandan", "extra": {
+    "type": "Restaurant", "rating": 4.0, "reviews": 1770,
+    "price": "₹400–600", "service_options": "dine-in, takeout"}}
+
+
+class TestCompetitorTable:
+    """The competitor table is built in code; the LLM only writes the commentary."""
+
+    @patch("src.workflow.report.report_section_runner.prompts_loader")
+    @patch("src.workflow.report.report_section_runner.config_loader")
+    def test_table_is_given_to_llm_and_shown_first(self, mock_config, mock_prompts):
+        mock_config.get.side_effect = _competitive_config(competitor_table=True)
+        mock_prompts.get_prompt.side_effect = lambda group, name, default="": (
+            "Table: {competitor_table}" if name == "competitive_analysis_prompt" else default
+        )
+        runner = ReportSectionRunner()
+        runner.llm = MagicMock()
+        runner.llm.invoke.return_value = MagicMock(content="## Competitor Landscape\nOne strong rival.")
+
+        result = runner.run("competitive_report", _competitive_state([SAANDAN]))
+
+        assert result["status"] == "success"
+        assert result["report"].startswith("## Competitor Table\n| Name | Type | Rating |")
+        assert "| Saandan | Restaurant | 4.0 | 1,770 |" in result["report"]
+        assert result["report"].endswith("## Competitor Landscape\nOne strong rival.")
+        assert "| Saandan |" in runner.llm.invoke.call_args.args[0]  # LLM sees the same table
+
+    @patch("src.workflow.report.report_section_runner.prompts_loader")
+    @patch("src.workflow.report.report_section_runner.config_loader")
+    def test_sections_without_the_flag_are_unchanged(self, mock_config, mock_prompts):
+        mock_config.get.side_effect = _competitive_config(competitor_table=False)
+        mock_prompts.get_prompt.side_effect = lambda group, name, default="": (
+            "Insights: {section_insights}" if name == "competitive_analysis_prompt" else default
+        )
+        runner = ReportSectionRunner()
+        runner.llm = MagicMock()
+        runner.llm.invoke.return_value = MagicMock(content="## Competitor Landscape\nText.")
+
+        result = runner.run("competitive_report", _competitive_state([SAANDAN]))
+
+        assert result["report"] == "## Competitor Landscape\nText."

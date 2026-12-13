@@ -114,6 +114,7 @@ report:
       title: Competitive Analysis Report
       prompt: competitive_analysis_prompt
       research_section: competitive_analysis
+      competitor_table: true   # table built in code from google_local evidence (competitor_table.py)
       dependencies: []
 
     location_report:
