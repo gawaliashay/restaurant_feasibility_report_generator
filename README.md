@@ -122,7 +122,7 @@ Competitor tables use **Google Maps** ratings and review counts (rows with **20 
 | `rag`           | Qdrant retrieve          | Licenses, hours, penalties                    |
 
 
-Compliance ingest (`python -m src.rag.ingest_all`) loads `rag_sources`: local PDFs, websites, and PDFs fetched by URL. At runtime the RAG tool **retrieves** only (`top_k`, score threshold, chunk length). Execution path: [ARCHITECTURE.md](ARCHITECTURE.md#tool-pipeline) and [RAG pipeline](ARCHITECTURE.md#rag-pipeline).
+Compliance ingest (`python -m src.rag.run_ingestion_pipeline`) loads `rag_sources`: local PDFs, websites, and PDFs fetched by URL. At runtime the RAG tool **retrieves** only (`top_k`, score threshold, chunk length). Execution path: [ARCHITECTURE.md](ARCHITECTURE.md#tool-pipeline) and [RAG pipeline](ARCHITECTURE.md#rag-pipeline).
 
 ---
 
@@ -141,7 +141,7 @@ cp .env.example .env
 Set in `.env`: `OPENAI_API_KEY`, `TAVILY_API_KEY`, `SERPAPI_API_KEY`, `SERPAPI_ENDPOINT`, `SERPAPI_TIMEOUT`, `QDRANT_URL`, `QDRANT_API_KEY`. Do not commit `.env`.
 
 ```bash
-python -m src.rag.ingest_all
+python -m src.rag.run_ingestion_pipeline
 python -m src.pipeline_runners.pipeline
 pytest tests/ -q
 ```
@@ -156,7 +156,7 @@ No CLI flags on the product run. `pipeline` is research → report → compile �
 | `python -m src.pipeline_runners.report_pipeline_runner`   | Report + compile from the **newest** saved research JSON. Writes `reports/report_*.md` and `.json`    |
 
 
-RAG ingest is not a pipeline stage: `python -m src.rag.ingest_all` fills Qdrant. Retrieve runs inside research (compliance).
+RAG ingest is not a pipeline stage: `python -m src.rag.run_ingestion_pipeline` fills Qdrant. Retrieve runs inside research (compliance).
 
 Throughput: `resource_limits.mode` (`fast` / `balanced` / `quality`).
 
@@ -210,7 +210,7 @@ HTTP API (same workflows): `python -m app.run_api` — [http://127.0.0.1:8000/do
 │   │           ├── serpapi_client.py  # Google Maps and Trends
 │   │           └── rag_client.py      # RAG retrieve
 │   ├── rag/                           # compliance corpus in Qdrant
-│   │   ├── ingest_all.py              # load local/remote PDFs and websites
+│   │   ├── run_ingestion_pipeline.py  # load local/remote PDFs and websites
 │   │   ├── model_schema.py            # chunk and retrieve types
 │   │   ├── parser/
 │   │   │   └── parser.py              # read PDFs and web pages

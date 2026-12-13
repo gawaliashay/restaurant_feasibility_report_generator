@@ -28,7 +28,7 @@ Stage checkers (same graphs, stop after one stage):
 | `report_pipeline_runner.py`   | Report + compile from saved research JSON (newest file under `processed_evidence/`). No Maps / Tavily |
 
 
-Tools are not a separate runner. Research nodes call `run_tool` (tool pipeline below). RAG ingest: `python -m src.rag.ingest_all` (offline). Retrieve is the `rag` tool inside research, not a separate graph.
+Tools are not a separate runner. Research nodes call `run_tool` (tool pipeline below). RAG ingest: `python -m src.rag.run_ingestion_pipeline` (offline). Retrieve is the `rag` tool inside research, not a separate graph.
 
 Shared state: `src/graph_states/workflow_states.py`.  
 Research merges `research_results` with `operator.or_` and `errors` with `operator.add`.  
@@ -157,7 +157,7 @@ Failed calls go on section `errors`. Remaining successes still pass through `Evi
 
 ### Ingest
 
-**Files:** `src/rag/ingest_all.py`, `src/rag/ingestion/ingestion_pipeline.py`  
+**Files:** `src/rag/run_ingestion_pipeline.py`, `src/rag/ingestion/ingestion_pipeline.py`  
 **Sources:** `rag_sources` in `configs.yaml` (`local_pdfs`, `websites`, `online_pdfs`).
 
 ```mermaid
