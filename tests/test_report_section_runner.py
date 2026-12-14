@@ -120,6 +120,35 @@ class TestReportSectionRunner:
         assert result["error"] == "No research evidence"
         runner.llm.invoke.assert_not_called()
 
+    @patch("src.workflow.report.report_section_runner.config_loader")
+    def test_summary_section_without_section_reports_skips_llm(self, mock_config):
+        """Risk/strategy fail without calling the LLM when no evidence section succeeded."""
+        mock_config.get.return_value = {
+            "market_report": {"prompt": "market_report_prompt", "research_section": "market_analysis"},
+            "risk_assessment": {"prompt": "risk_assessment_prompt", "research_section": None},
+        }
+        runner = ReportSectionRunner()
+        runner.llm = MagicMock()
+        state: WorkflowState = {
+            "restaurant_concept": "Test",
+            "investment": "₹500,000",
+            "target_demographic": "Professionals",
+            "special_note": "",
+            "society": "",
+            "local_area": "",
+            "city": "",
+            "state": "",
+            "country": "",
+            "pincode": "",
+            "research_results": {},
+            "section_reports": {"market_report": {"status": "failed", "error": "No research evidence"}},
+            "errors": [],
+        }
+        result = runner.run("risk_assessment", state)
+        assert result["status"] == "failed"
+        assert result["error"] == "No section reports"
+        runner.llm.invoke.assert_not_called()
+
 
     @patch("src.workflow.report.report_section_runner.prompts_loader")
     @patch("src.workflow.report.report_section_runner.config_loader")

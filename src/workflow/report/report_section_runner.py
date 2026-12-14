@@ -37,9 +37,16 @@ class ReportSectionRunner:
         if not section.get("prompt"):
             return ReportSectionResult(section=section_name, status="failed", error="No prompt").model_dump()
         research_section = section.get("research_section")
-        evidence = state.get("research_results", {}).get(research_section, {}).get("evidence", [])
-        if research_section and not evidence:  # nothing to ground the section in: don't let the LLM guess
-            return ReportSectionResult(section=section_name, status="failed", error="No research evidence").model_dump()
+        if research_section:
+            evidence = state.get("research_results", {}).get(research_section, {}).get("evidence", [])
+            if not evidence:  # nothing to ground the section in: don't let the LLM guess
+                return ReportSectionResult(section=section_name, status="failed", error="No research evidence").model_dump()
+        elif not any(
+            state.get("section_reports", {}).get(name, {}).get("status") == "success"
+            for name, config in config_loader.get("report.sections", {}).items()
+            if config.get("research_section")
+        ):  # risk/strategy summarise the other sections: none succeeded, so nothing to summarise
+            return ReportSectionResult(section=section_name, status="failed", error="No section reports").model_dump()
 
         competitor_table = self._competitor_table(section, state)
         prompt, sources = self._build_prompt(section, state, competitor_table)
