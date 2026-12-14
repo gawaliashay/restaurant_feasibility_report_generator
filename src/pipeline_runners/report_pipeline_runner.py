@@ -1,5 +1,6 @@
 """Report + compile from saved research JSON (no Google Local / Tavily)."""
 
+import argparse
 import glob
 import json
 import os
@@ -16,14 +17,16 @@ from src.workflow.report.report_exporter import export_report
 from src.workflow.report.report_workflow import ReportWorkflow
 
 
-def main() -> None:
-    evidence_dir = (config_loader.get("paths.processed_evidence") or "processed_evidence").rstrip("/\\")
-    files = glob.glob(os.path.join(evidence_dir, "research_results_*.json"))
-    if not files:
-        print("No saved research. Run: python -m src.pipeline_runners.research_pipeline_runner")
-        raise SystemExit(1)
-
-    path = max(files, key=os.path.getctime)
+def main(research_file: str | None = None) -> None:
+    """Write a report from a saved research file (default: the newest one)."""
+    path = research_file
+    if not path:
+        evidence_dir = (config_loader.get("paths.processed_evidence") or "processed_evidence").rstrip("/\\")
+        files = glob.glob(os.path.join(evidence_dir, "research_results_*.json"))
+        if not files:
+            print("No saved research. Run: python -m src.pipeline_runners.research_pipeline_runner")
+            raise SystemExit(1)
+        path = max(files)  # names carry the timestamp, so the largest name is the newest
     with open(path, encoding="utf-8") as f:
         saved = json.load(f)
 
@@ -40,4 +43,6 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description="Write a report from saved research results.")
+    parser.add_argument("research_file", nargs="?", help="research_results_*.json (default: newest)")
+    main(parser.parse_args().research_file)
