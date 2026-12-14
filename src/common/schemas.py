@@ -43,3 +43,4 @@ class ReportSectionResult(BaseModel):
     report: str = ""
     sources: list[str] = Field(default_factory=list)
     error: str | None = None
+    prompt: str = ""  # exact text sent to the LLM, saved so evals judge against what it saw

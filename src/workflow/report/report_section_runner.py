@@ -52,6 +52,7 @@ class ReportSectionRunner:
                         "status": "success",
                         "report": report,
                         "sources": sources,
+                        "prompt": prompt,
                     }).model_dump()
             except Exception as exc:
                 if attempt == max_retries - 1:

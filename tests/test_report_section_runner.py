@@ -287,6 +287,7 @@ class TestCompetitorTable:
         assert result["report"].endswith("## Competitor Landscape\nOne strong rival.")
         assert "| Saandan |" in runner.llm.invoke.call_args.args[0]  # LLM sees the same table
         assert "Amber" not in runner.llm.invoke.call_args.args[0]  # places outside the table never reach the LLM
+        assert result["prompt"] == runner.llm.invoke.call_args.args[0]  # saved prompt = what the LLM received
 
     @patch("src.workflow.report.report_section_runner.prompts_loader")
     @patch("src.workflow.report.report_section_runner.config_loader")

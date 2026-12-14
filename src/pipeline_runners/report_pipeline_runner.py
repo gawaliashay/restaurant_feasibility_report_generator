@@ -32,7 +32,7 @@ def main() -> None:
     print("Loaded", path)
 
     state = ReportWorkflow().run(state)
-    files = export_report(ReportCompiler().compile(dict(state)), dict(state))
+    files = export_report(ReportCompiler().compile(dict(state)), dict(state), path)
     state["export_paths"] = files
     print("Wrote", files["md"])
     print("Wrote", files["json"])

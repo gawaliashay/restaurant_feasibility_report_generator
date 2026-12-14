@@ -55,10 +55,11 @@ def save_research_results(results: dict) -> str:
 def main() -> None:
     state = build_state()
     state = ResearchWorkflow().run(state)
-    print("Wrote", save_research_results(state.get("research_results", {})))
+    research_file = save_research_results(state.get("research_results", {}))
+    print("Wrote", research_file)
 
     state = ReportWorkflow().run(state)
-    files = export_report(ReportCompiler().compile(dict(state)), dict(state))
+    files = export_report(ReportCompiler().compile(dict(state)), dict(state), research_file)
     state["export_paths"] = files
     print("Wrote", files["md"])
     print("Wrote", files["json"])
