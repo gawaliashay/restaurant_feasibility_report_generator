@@ -6,8 +6,8 @@ import yaml
 from pathlib import Path
 from typing import Any
 
-from src.logging_exception.exception.custom_exception import CustomException
-from src.logging_exception.logging.logger import logger
+from src.logging_exception.custom_exception import CustomException
+from src.logging_exception.logger import logger
 
 
 class PromptsLoader:

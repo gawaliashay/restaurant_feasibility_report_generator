@@ -5,12 +5,12 @@
 from typing import Any
 
 from src.common.schemas import ResearchSectionResult
-from src.common.tools.evidence_processor import EvidenceProcessor
-from src.common.tools.tool_pipeline import run_tool
+from src.workflow.research.evidence_processor import EvidenceProcessor
+from src.tools.executor import run_tool
 from src.configuration.config_loader import config_loader
 from src.graph_states.workflow_states import WorkflowState
-from src.logging_exception.exception.custom_exception import CustomException
-from src.logging_exception.logging.logger import logger
+from src.logging_exception.custom_exception import CustomException
+from src.logging_exception.logger import logger
 
 
 class ResearchSectionRunner:
@@ -35,7 +35,7 @@ class ResearchSectionRunner:
                 for query_template in section.get("queries", {}).get(tool_name, []):
                     query = query_template.format(**state)
                     params: dict[str, Any] = {"query": query}
-                    if tool_name == "google_maps":
+                    if tool_name == "google_local":
                         params["location"] = "{city}, {state}, {country}".format(**state)
 
                     result = run_tool(tool_name, params)
@@ -56,11 +56,8 @@ class ResearchSectionRunner:
                     )
 
             evidence = self.evidence_processor.dedupe(evidence)
-            evidence = self.evidence_processor.sort_by_score(evidence)
-            mode = config_loader.get("resource_limits.mode", "fast")
-            max_chars = config_loader.get(f"resource_limits.{mode}", {}).get(
-                "max_evidence_chars_per_section", 2000,
-            )
+            evidence = self.evidence_processor.interleave_by_query(evidence)
+            max_chars = config_loader.get("limits.max_evidence_chars_per_section", 2000)
             evidence = self.evidence_processor.limit_by_chars(evidence, max_chars)
 
             logger.info(
@@ -73,7 +70,8 @@ class ResearchSectionRunner:
 
             return ResearchSectionResult.model_validate({
                 "section": section_name,
-                "status": "success",
+                "status": "success" if evidence else "failed",
+                "error": None if evidence else "No evidence collected",
                 "evidence": evidence,
                 "sources": self.evidence_processor.collect_sources(evidence),
                 "errors": errors,

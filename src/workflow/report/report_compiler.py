@@ -2,6 +2,7 @@
 
 """Stack section reports into one markdown document. No LLM."""
 
+import re
 from datetime import datetime
 from typing import Any
 
@@ -119,8 +120,7 @@ class ReportCompiler:
     def _verdict(self, text: str) -> str:
         for line in text.split("\n"):
             clean = line.strip()
-            upper = clean.upper()
-            if upper.startswith(("GO,", "GO ", "CONDITIONAL GO")) or upper in ("GO", "NO GO"):
+            if re.match(r"(CONDITIONAL GO|NO GO|GO)\b", clean.upper()):
                 return clean[:400]
         return ""
 

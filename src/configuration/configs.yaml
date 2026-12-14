@@ -12,11 +12,8 @@ apis:
 
 # Repo-root paths (${ENV_VAR} resolved by config_loader)
 paths:
-  data: ${DATA_PATH}
-  raw_evidence: ${RAW_EVIDENCE_DIRECTORY}
   processed_evidence: ${PROCESSED_EVIDENCE_DIRECTORY}
   reports: ${REPORTS_DIRECTORY}
-  logs: ${LOG_DIRECTORY}
 
 business_case:
   default:
@@ -42,7 +39,7 @@ research:
         - tavily_search
       queries:
         google_trends:
-          - "{restaurant_concept}"
+          - "restaurants in {city},{local_area} restaurant"
         tavily_search:
           - "{restaurant_concept} market demand trends {city} India"
           - "{restaurant_concept} consumer preferences dining trends {city} India"
@@ -52,10 +49,10 @@ research:
       enabled: true
       title: Competitive Analysis
       tools:
-        - google_maps
+        - google_local
         - tavily_search
       queries:
-        google_maps:
+        google_local:
           - "{restaurant_concept} in {local_area}, {city}"
         tavily_search:
           - "{restaurant_concept} competitors {local_area} {city} pricing menu"
@@ -65,10 +62,10 @@ research:
       enabled: true
       title: Location Analysis
       tools:
-        - google_maps
+        - google_local
         - tavily_search
       queries:
-        google_maps:
+        google_local:
           - "colleges offices in {local_area}, {city}"
           - "shopping centers in {local_area}, {city}"
           - "Corporate companies in {local_area}, {city}"
@@ -114,6 +111,7 @@ report:
       title: Competitive Analysis Report
       prompt: competitive_analysis_prompt
       research_section: competitive_analysis
+      competitor_table: true   # table built in code from google_local evidence (competitor_table.py)
       dependencies: []
 
     location_report:
@@ -162,13 +160,6 @@ defaults:
 
 models:
   llms:
-    groq:
-      model_name: openai/gpt-oss-20b
-      import_path: langchain_groq.ChatGroq
-      api_key: ${GROQ_API_KEY}
-      temperature: 0.3
-      max_tokens: 1024
-
     openai:
       model_name: gpt-4o-mini
       import_path: langchain_openai.ChatOpenAI
@@ -176,29 +167,11 @@ models:
       temperature: 0.3
       max_tokens: 1024
 
-resource_limits:
-  mode: quality
-
-  fast:
-    max_evidence_chars_per_section: 2000
-    max_tool_results_per_section: 10
-    max_text_per_result: 300
-    max_summary_chars_for_sections: 500
-    max_evidence_chars_for_final_report: 6000
-
-  balanced:
-    max_evidence_chars_per_section: 3000
-    max_tool_results_per_section: 12
-    max_text_per_result: 400
-    max_summary_chars_for_sections: 600
-    max_evidence_chars_for_final_report: 8000
-
-  quality:
-    max_evidence_chars_per_section: 6000
-    max_tool_results_per_section: 15
-    max_text_per_result: 300
-    max_summary_chars_for_sections: 800
-    max_evidence_chars_for_final_report: 10000
+limits:   # size caps that keep LLM prompts short
+  max_evidence_chars_per_section: 6000
+  max_tool_results_per_section: 15
+  max_text_per_result: 300
+  max_summary_chars_for_sections: 800
 
 reporting:
   retry:
@@ -235,7 +208,6 @@ rag_vectorstores:
 rag_retrieval:
   top_k: 4
   score_threshold: 0.3
-  max_chars_per_chunk: 500
 
 rag_sources:
   local_pdfs:

@@ -3,13 +3,6 @@ Unit tests for ReportSectionRunner.
 """
 
 import os
-import sys
-from pathlib import Path
-
-# Add project root to path
-project_root = Path(__file__).parent.parent
-if str(project_root) not in sys.path:
-    sys.path.insert(0, str(project_root))
 
 import pytest
 from unittest.mock import patch, MagicMock
@@ -99,6 +92,63 @@ class TestReportSectionRunner:
         assert result["status"] == "failed"
         assert "No prompt" in result["error"]
 
+    @patch("src.workflow.report.report_section_runner.config_loader")
+    def test_run_section_without_evidence_skips_llm(self, mock_config):
+        """A section whose research has no evidence fails without calling the LLM."""
+        mock_config.get.return_value = {
+            "test_section": {"prompt": "market_report_prompt", "research_section": "market_analysis"}
+        }
+        runner = ReportSectionRunner()
+        runner.llm = MagicMock()
+        state: WorkflowState = {
+            "restaurant_concept": "Test",
+            "investment": "₹500,000",
+            "target_demographic": "Professionals",
+            "special_note": "",
+            "society": "",
+            "local_area": "",
+            "city": "",
+            "state": "",
+            "country": "",
+            "pincode": "",
+            "research_results": {"market_analysis": {"status": "failed", "evidence": []}},
+            "section_reports": {},
+            "errors": [],
+        }
+        result = runner.run("test_section", state)
+        assert result["status"] == "failed"
+        assert result["error"] == "No research evidence"
+        runner.llm.invoke.assert_not_called()
+
+    @patch("src.workflow.report.report_section_runner.config_loader")
+    def test_summary_section_without_section_reports_skips_llm(self, mock_config):
+        """Risk/strategy fail without calling the LLM when no evidence section succeeded."""
+        mock_config.get.return_value = {
+            "market_report": {"prompt": "market_report_prompt", "research_section": "market_analysis"},
+            "risk_assessment": {"prompt": "risk_assessment_prompt", "research_section": None},
+        }
+        runner = ReportSectionRunner()
+        runner.llm = MagicMock()
+        state: WorkflowState = {
+            "restaurant_concept": "Test",
+            "investment": "₹500,000",
+            "target_demographic": "Professionals",
+            "special_note": "",
+            "society": "",
+            "local_area": "",
+            "city": "",
+            "state": "",
+            "country": "",
+            "pincode": "",
+            "research_results": {},
+            "section_reports": {"market_report": {"status": "failed", "error": "No research evidence"}},
+            "errors": [],
+        }
+        result = runner.run("risk_assessment", state)
+        assert result["status"] == "failed"
+        assert result["error"] == "No section reports"
+        runner.llm.invoke.assert_not_called()
+
 
     @patch("src.workflow.report.report_section_runner.prompts_loader")
     @patch("src.workflow.report.report_section_runner.config_loader")
@@ -106,11 +156,9 @@ class TestReportSectionRunner:
         """Test building prompt for single section."""
         mock_prompts.get_prompt.return_value = "Template: {section_insights}"
         mock_config.get.side_effect = lambda key, default=None: {
-            "resource_limits.mode": "fast",
-            "resource_limits.fast": {
+            "limits": {
                 "max_tool_results_per_section": 10,
                 "max_text_per_result": 300,
-                "max_evidence_chars_for_final_report": 6000,
             },
             "report.sections": {
                 "market_report": {"prompt": "market_analysis_prompt"}
@@ -153,11 +201,9 @@ class TestReportSectionRunner:
         """Test building prompt for cross-section (risk_assessment)."""
         mock_prompts.get_prompt.return_value = "Template: {section_insights}"
         mock_config.get.side_effect = lambda key, default=None: {
-            "resource_limits.mode": "fast",
-            "resource_limits.fast": {
-                "max_tool_results_cross_section": 25,
+            "limits": {
+                "max_summary_chars_for_sections": 800,
                 "max_text_per_result": 300,
-                "max_evidence_chars_for_final_report": 6000,
             },
             "report.sections": {
                 "market_analysis": {"research_section": "market_analysis"},
@@ -196,7 +242,7 @@ class TestReportSectionRunner:
     def test_format_evidence_empty(self):
         """Test formatting empty evidence."""
         runner = ReportSectionRunner()
-        result = runner._format_evidence([], {})
+        result = runner._format_evidence([])
         assert result == "No evidence available."
 
     def test_format_evidence_with_items(self):
@@ -211,8 +257,7 @@ class TestReportSectionRunner:
                 "extra": {"rating": 4.5},
             }
         ]
-        limits = {"max_text_per_result": 300, "max_evidence_chars_for_final_report": 6000}
-        result = runner._format_evidence(evidence, limits)
+        result = runner._format_evidence(evidence)
         assert "Source: Test Source" in result
         assert "Title: Test Title" in result
         assert "Test content" in result
@@ -235,3 +280,70 @@ class TestReportSectionRunner:
         # Test with object containing string content
         result = runner._get_text("")
         assert result == ""
+
+def _competitive_state(evidence):
+    return {
+        "restaurant_concept": "multi cuisine restaurant", "investment": "", "target_demographic": "",
+        "special_note": "", "society": "", "local_area": "Kothrud", "city": "Pune",
+        "state": "Maharashtra", "country": "India", "pincode": "",
+        "research_results": {"competitive_analysis": {"evidence": evidence}},
+        "section_reports": {}, "errors": [],
+    }
+
+
+def _competitive_config(competitor_table):
+    section = {"prompt": "competitive_analysis_prompt", "research_section": "competitive_analysis"}
+    if competitor_table:
+        section["competitor_table"] = True
+    return lambda key, default=None: {
+        "report.sections": {"competitive_report": section},
+        "limits": {"max_tool_results_per_section": 10},
+    }.get(key, default)
+
+
+SAANDAN = {"tool": "google_local", "title": "Saandan", "content": "Saandan", "extra": {
+    "type": "Restaurant", "rating": 4.0, "reviews": 1770,
+    "price": "₹400–600", "service_options": "dine-in, takeout"}}
+
+
+class TestCompetitorTable:
+    """The competitor table is built in code; the LLM only writes the commentary."""
+
+    @patch("src.workflow.report.report_section_runner.prompts_loader")
+    @patch("src.workflow.report.report_section_runner.config_loader")
+    def test_table_is_given_to_llm_and_shown_first(self, mock_config, mock_prompts):
+        mock_config.get.side_effect = _competitive_config(competitor_table=True)
+        mock_prompts.get_prompt.side_effect = lambda group, name, default="": (
+            "Table: {competitor_table}\nInsights: {section_insights}"
+            if name == "competitive_analysis_prompt" else default
+        )
+        runner = ReportSectionRunner()
+        runner.llm = MagicMock()
+        runner.llm.invoke.return_value = MagicMock(content="## Competitor Landscape\nOne strong rival.")
+        amber = {**SAANDAN, "title": "Amber", "content": "Amber", "extra": {**SAANDAN["extra"], "reviews": 19}}
+
+        result = runner.run("competitive_report", _competitive_state([SAANDAN, amber]))
+
+        assert result["status"] == "success"
+        assert result["report"].startswith("## Competitor Table\nEstablished competitors")
+        assert "| Name | Type | Rating |" in result["report"]
+        assert "| Saandan | Restaurant | 4.0 | 1,770 |" in result["report"]
+        assert result["report"].endswith("## Competitor Landscape\nOne strong rival.")
+        assert "| Saandan |" in runner.llm.invoke.call_args.args[0]  # LLM sees the same table
+        assert "Amber" not in runner.llm.invoke.call_args.args[0]  # places outside the table never reach the LLM
+        assert result["prompt"] == runner.llm.invoke.call_args.args[0]  # saved prompt = what the LLM received
+
+    @patch("src.workflow.report.report_section_runner.prompts_loader")
+    @patch("src.workflow.report.report_section_runner.config_loader")
+    def test_sections_without_the_flag_are_unchanged(self, mock_config, mock_prompts):
+        mock_config.get.side_effect = _competitive_config(competitor_table=False)
+        mock_prompts.get_prompt.side_effect = lambda group, name, default="": (
+            "Insights: {section_insights}" if name == "competitive_analysis_prompt" else default
+        )
+        runner = ReportSectionRunner()
+        runner.llm = MagicMock()
+        runner.llm.invoke.return_value = MagicMock(content="## Competitor Landscape\nText.")
+
+        result = runner.run("competitive_report", _competitive_state([SAANDAN]))
+
+        assert result["report"] == "## Competitor Landscape\nText."

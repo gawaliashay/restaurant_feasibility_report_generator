@@ -3,16 +3,9 @@ Unit tests for EvidenceProcessor.
 """
 
 import os
-import sys
-from pathlib import Path
-
-# Add project root to path
-project_root = Path(__file__).parent.parent
-if str(project_root) not in sys.path:
-    sys.path.insert(0, str(project_root))
 
 import pytest
-from src.common.tools.evidence_processor import EvidenceProcessor
+from src.workflow.research.evidence_processor import EvidenceProcessor
 
 
 class TestEvidenceProcessor:
@@ -63,8 +56,8 @@ class TestEvidenceProcessor:
         ]
         result = processor.process("google_trends", "momo", results)
         assert len(result) == 1
-        assert "momo: 88" in result[0]["content"]
-        assert "dumplings: 45" in result[0]["content"]
+        assert "momo: search interest 88/100" in result[0]["content"]
+        assert "dumplings: search interest 45/100" in result[0]["content"]
 
     def test_process_google_trends_single_query(self):
         processor = EvidenceProcessor()
@@ -113,9 +106,7 @@ class TestEvidenceProcessor:
         long_content = "This is a long test content. " * 30
         results = [{"title": "Test", "content": long_content}]
         result = processor.process("test_tool", "test_query", results)
-        # Content should be truncated (the actual limit depends on config)
-        # It could be 300, 400, or 500 depending on mode
-        # Just verify it's shorter than the original
+        # Content is cut to limits.max_text_per_result from configs.yaml
         assert len(result[0]["content"]) < len(long_content)
 
     def test_process_invalid_items_are_skipped(self):
@@ -192,3 +183,36 @@ class TestEvidenceProcessor:
         results = [{"link": "https://example.com", "content": "Content"}]
         result = processor.process("test_tool", "test_query", results)
         assert result[0]["url"] == "https://example.com"
+
+    def test_google_local_type_and_services_are_captured(self):
+        processor = EvidenceProcessor()
+        results = [{
+            "title": "Bardello", "rating": 4.7, "reviews": 194, "price": "₹400–1,400",
+            "type": "Restaurant",
+            "service_options": {"dine_in": True, "live_music": True, "delivery": False},
+        }]
+        extra = processor.process("google_local", "q", results)[0]["extra"]
+        assert extra["type"] == "Restaurant"
+        assert extra["service_options"] == "dine-in, live-music"  # offered only, as words
+
+    def test_open_closed_status_is_not_captured(self):
+        processor = EvidenceProcessor()
+        results = [{"title": "Windmill", "rating": 4.4, "hours": "Closed · Opens 11 AM"}]
+        item = processor.process("google_local", "q", results)[0]
+        assert "hours" not in item["extra"]
+        assert "Closed" not in item["content"]
+
+def test_every_search_survives_the_size_limit():
+    """Real location run: 15 scored web results filled the budget and 2 of 3 Google Local searches were lost."""
+    def items(tool, query, count, chars, score=None):
+        extra = {"score": score} if score is not None else {}
+        return [{"tool": tool, "query": query, "content": "x" * chars, "extra": extra} for _ in range(count)]
+
+    evidence = (items("tavily_search", "traffic", 15, 300, score=0.8)
+                + items("google_local", "colleges", 20, 200)
+                + items("google_local", "malls", 20, 200)
+                + items("google_local", "companies", 20, 200))
+
+    kept = EvidenceProcessor.limit_by_chars(EvidenceProcessor.interleave_by_query(evidence), 6000)
+
+    assert {item["query"] for item in kept} == {"traffic", "colleges", "malls", "companies"}

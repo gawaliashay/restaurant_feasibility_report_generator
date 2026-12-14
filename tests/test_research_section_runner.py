@@ -3,13 +3,6 @@ Unit tests for ResearchSectionRunner.
 """
 
 import os
-import sys
-from pathlib import Path
-
-# Add project root to path
-project_root = Path(__file__).parent.parent
-if str(project_root) not in sys.path:
-    sys.path.insert(0, str(project_root))
 
 import pytest
 from unittest.mock import patch, MagicMock
@@ -87,8 +80,7 @@ class TestResearchSectionRunner:
                     "queries": {"test_tool": ["test query"]},
                 }
             },
-            "resource_limits.mode": "fast",
-            "resource_limits.fast": {"max_evidence_chars_per_section": 1000},
+            "limits.max_evidence_chars_per_section": 1000,
         }.get(key, default)
 
         # Mock tool result
@@ -130,8 +122,7 @@ class TestResearchSectionRunner:
                     "queries": {"test_tool": ["test query"]},
                 }
             },
-            "resource_limits.mode": "fast",
-            "resource_limits.fast": {"max_evidence_chars_per_section": 1000},
+            "limits.max_evidence_chars_per_section": 1000,
         }.get(key, default)
 
         mock_run_tool.return_value = {"status": "failed", "error": "Tool error"}
@@ -153,8 +144,9 @@ class TestResearchSectionRunner:
             "errors": [],
         }
         result = runner.run("test_section", state)
-        # Should still succeed with empty evidence if tool fails
-        assert result["status"] == "success"
+        # No evidence collected: the section fails, and the tool error is still recorded
+        assert result["status"] == "failed"
+        assert result["error"] == "No evidence collected"
         assert result["evidence"] == []
         assert result["errors"]
         assert result["errors"][0]["tool"] == "test_tool"

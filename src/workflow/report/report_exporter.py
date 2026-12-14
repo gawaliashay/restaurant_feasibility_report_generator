@@ -7,7 +7,7 @@ from datetime import datetime
 from src.configuration.config_loader import config_loader
 
 
-def export_report(report: str, state: dict) -> dict:
+def export_report(report: str, state: dict, research_file: str = "") -> dict:
     reports_dir = (config_loader.get("paths.reports") or "reports").rstrip("/\\")
     os.makedirs(reports_dir, exist_ok=True)
 
@@ -25,6 +25,8 @@ def export_report(report: str, state: dict) -> dict:
                 "report": report,
                 "concept": state.get("restaurant_concept"),
                 "location": f"{state.get('local_area')}, {state.get('city')}",
+                "research_file": research_file,
+                "sections": state.get("section_reports", {}),
             },
             f,
             indent=2,

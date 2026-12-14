@@ -7,11 +7,12 @@ from typing import Any
 
 from src.common.model_loader import model_loader
 from src.common.schemas import ReportSectionResult
-from src.common.tools.evidence_processor import EvidenceProcessor
+from src.workflow.report.competitor_table import build_competitor_table
+from src.workflow.research.evidence_processor import EvidenceProcessor
 from src.configuration.config_loader import config_loader
 from src.configuration.prompts_loader import prompts_loader
 from src.graph_states.workflow_states import WorkflowState
-from src.logging_exception.logging.logger import logger
+from src.logging_exception.logger import logger
 
 _INPUT_KEYS = (
     "restaurant_concept", "investment", "target_demographic",
@@ -35,19 +36,34 @@ class ReportSectionRunner:
             return ReportSectionResult(section=section_name, status="skipped").model_dump()
         if not section.get("prompt"):
             return ReportSectionResult(section=section_name, status="failed", error="No prompt").model_dump()
+        research_section = section.get("research_section")
+        if research_section:
+            evidence = state.get("research_results", {}).get(research_section, {}).get("evidence", [])
+            if not evidence:  # nothing to ground the section in: don't let the LLM guess
+                return ReportSectionResult(section=section_name, status="failed", error="No research evidence").model_dump()
+        elif not any(
+            state.get("section_reports", {}).get(name, {}).get("status") == "success"
+            for name, config in config_loader.get("report.sections", {}).items()
+            if config.get("research_section")
+        ):  # risk/strategy summarise the other sections: none succeeded, so nothing to summarise
+            return ReportSectionResult(section=section_name, status="failed", error="No section reports").model_dump()
 
-        prompt, sources = self._build_prompt(section, state)
+        competitor_table = self._competitor_table(section, state)
+        prompt, sources = self._build_prompt(section, state, competitor_table)
 
         for attempt in range(max_retries):
             try:
                 report = self._get_text(self.llm.invoke(prompt))
                 if report:
+                    if competitor_table:
+                        report = f"## Competitor Table\n{competitor_table}\n\n{report}"
                     logger.info("Report section completed", section=section_name)
                     return ReportSectionResult.model_validate({
                         "section": section_name,
                         "status": "success",
                         "report": report,
                         "sources": sources,
+                        "prompt": prompt,
                     }).model_dump()
             except Exception as exc:
                 if attempt == max_retries - 1:
@@ -69,16 +85,26 @@ class ReportSectionRunner:
             section=section_name, status="failed", error="Max retries exceeded",
         ).model_dump()
 
-    def _build_prompt(self, section: dict[str, Any], state: WorkflowState) -> tuple[str, list[str]]:
+    @staticmethod
+    def _competitor_table(section: dict[str, Any], state: WorkflowState) -> str:
+        """Code-built table for sections with `competitor_table: true` in configs.yaml."""
+        if not section.get("competitor_table"):
+            return ""
+        research = state.get("research_results", {}).get(section.get("research_section"), {})
+        return build_competitor_table(research.get("evidence", []))
+
+    def _build_prompt(
+        self, section: dict[str, Any], state: WorkflowState, competitor_table: str = "",
+    ) -> tuple[str, list[str]]:
         template = prompts_loader.get_prompt("reporting", section["prompt"])
-        mode = config_loader.get("resource_limits.mode", "fast")
-        limits = config_loader.get(f"resource_limits.{mode}", {})
+        limits = config_loader.get("limits", {})
 
         if section.get("research_section") is None:
             formatted_evidence, sources = self._cross_section_context(state, limits)
         else:
             formatted_evidence, sources = self._evidence_context(
                 section["research_section"], state, limits,
+                skip_google_local=bool(competitor_table),
             )
 
         context = {key: (state.get(key) or "") for key in _INPUT_KEYS}
@@ -90,38 +116,19 @@ class ReportSectionRunner:
 
         context["section_insights"] = formatted_evidence
         context["common_rules"] = common_rules
+        context["competitor_table"] = competitor_table or "No competitor has a complete Google listing."
         return template.format(**context), sources
 
     def _evidence_context(
         self, research_section: str, state: WorkflowState, limits: dict[str, Any],
+        skip_google_local: bool = False,
     ) -> tuple[str, list[str]]:
         evidence = state.get("research_results", {}).get(research_section, {}).get("evidence", [])
-        evidence = self._mix_tools(evidence, limits.get("max_tool_results_per_section", 10))
+        if skip_google_local:  # the code-built table already shows these places; the LLM may name only those
+            evidence = [item for item in evidence if item.get("tool") != "google_local"]
+        evidence = evidence[: limits.get("max_tool_results_per_section", 10)]  # research already took turns between searches
         sources = EvidenceProcessor.collect_sources(evidence)
-        return self._format_evidence(evidence, limits), sources
-
-    @staticmethod
-    def _mix_tools(evidence: list[dict[str, Any]], max_items: int) -> list[dict[str, Any]]:
-        """Round-robin across tools so Maps rows are not dropped behind Tavily."""
-        if not evidence or max_items <= 0:
-            return []
-        if len(evidence) <= max_items:
-            return EvidenceProcessor.sort_by_score(evidence)
-
-        buckets: dict[str, list[dict[str, Any]]] = {}
-        for item in evidence:
-            buckets.setdefault(str(item.get("tool") or "other"), []).append(item)
-        for tool in buckets:
-            buckets[tool] = EvidenceProcessor.sort_by_score(buckets[tool])
-
-        selected: list[dict[str, Any]] = []
-        while len(selected) < max_items and any(buckets.values()):
-            for tool in list(buckets):
-                if buckets[tool]:
-                    selected.append(buckets[tool].pop(0))
-                    if len(selected) >= max_items:
-                        break
-        return selected
+        return self._format_evidence(evidence), sources
 
     def _cross_section_context(
         self, state: WorkflowState, limits: dict[str, Any],
@@ -160,15 +167,11 @@ class ReportSectionRunner:
                 return result[: pos + (1 if sep == ". " else 0)] + ("..." if sep == " " else "")
         return result
 
-    def _format_evidence(self, evidence: list, limits: dict) -> str:
+    def _format_evidence(self, evidence: list) -> str:
         if not evidence:
             return "No evidence available."
 
-        max_text = limits.get("max_text_per_result", 300)
-        max_total = limits.get("max_evidence_chars_for_final_report", 6000)
         lines: list[str] = []
-        total = 0
-
         for item in evidence:
             source = item.get("source") or item.get("tool", "Unknown")
             title = item.get("title", "")
@@ -179,20 +182,13 @@ class ReportSectionRunner:
             if title:
                 block.append(f"    Title: {title}")
             if content:
-                block.append(f"    {content[:max_text]}")
+                block.append(f"    {content}")
             if extra:
                 extra_text = " | ".join(f"{k}: {v}" for k, v in extra.items() if v)
                 if extra_text:
                     block.append(f"    {extra_text}")
             block.append("")
-
-            block_text = "\n".join(block)
-            if total + len(block_text) > max_total:
-                if max_total - total > 50:
-                    lines.append(block_text[: max_total - total])
-                break
-            lines.append(block_text)
-            total += len(block_text)
+            lines.append("\n".join(block))
 
         return "\n".join(lines)
 
