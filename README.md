@@ -181,8 +181,7 @@ HTTP API (same workflows): `python -m app.run_api` — [http://127.0.0.1:8000/do
 ├── .env.example                       # copy to .env and fill API keys
 ├── app/                               # HTTP API (same pipeline as CLI)
 │   ├── main.py                        # FastAPI routes
-│   ├── run_api.py                     # start the API server
-│   └── api_tester.py                  # manual API checks
+│   └── run_api.py                     # start the API server
 ├── src/                               # pipeline code
 │   ├── configuration/                 # YAML the operator edits
 │   │   ├── configs.yaml               # concept, location, tools, models, limits

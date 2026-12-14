@@ -1,15 +1,12 @@
 # app\main.py
 
 from fastapi import FastAPI, HTTPException, BackgroundTasks
-from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
-from typing import Dict, Any, List, Optional
 import uuid
 import os
 from datetime import datetime
 
-from src.graph_states.workflow_states import WorkflowState
 from src.pipeline_runners.pipeline import save_research_results
 from src.workflow.research.research_workflow import ResearchWorkflow
 from src.workflow.report.report_workflow import ReportWorkflow
@@ -22,15 +19,6 @@ app = FastAPI(
     version="1.0.0",
     docs_url="/docs",
     redoc_url="/redoc"
-)
-
-# CORS middleware
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
 )
 
 # In-memory storage for research jobs (use Redis in production)
@@ -63,12 +51,6 @@ class ResearchStatus(BaseModel):
     current_stage: str
     created_at: str
     updated_at: str
-
-class DownloadResponse(BaseModel):
-    report_id: str
-    format: str
-    download_url: str
-    file_size: int
 
 # Health check
 @app.get("/")
@@ -155,127 +137,48 @@ async def download_report(report_id: str, format: str = "md"):
     if not os.path.exists(file_path):
         raise HTTPException(status_code=404, detail="Report file not found")
     
-    file_size = os.path.getsize(file_path)
-    
     return FileResponse(
         path=file_path,
         filename=f"restaurant_research_report_{report_id}.{format}",
         media_type="application/octet-stream"
     )
 
-@app.get("/reports/{report_id}/formats")
-async def get_available_formats(report_id: str):
-    """Get available download formats for a report"""
-    
-    if report_id not in research_jobs:
-        raise HTTPException(status_code=404, detail="Research job not found")
-    
-    job = research_jobs[report_id]
-    
-    if job["status"] != "completed":
-        raise HTTPException(status_code=400, detail="Research not completed yet")
-    
-    export_paths = job["result"].get("export_paths", {})
-    
-    return {
-        "report_id": report_id,
-        "available_formats": list(export_paths.keys()),
-        "download_urls": {
-            format: f"/reports/{report_id}/download?format={format}" 
-            for format in export_paths.keys()
-        }
-    }
-
 # Background task function
+def set_stage(report_id: str, progress: str, stage: str) -> None:
+    """Record how far a background job has got."""
+    research_jobs[report_id].update({
+        "progress": progress,
+        "current_stage": stage,
+        "updated_at": datetime.now().isoformat(),
+    })
+
+
 def execute_research(report_id: str, request: ResearchRequest):
-    """Execute research + report pipeline in background."""
-
+    """Run research + report in the background (same steps as the CLI pipeline)."""
     try:
-        research_jobs[report_id].update({
-            "status": "in_progress",
-            "progress": "10%",
-            "current_stage": "Building research state",
-            "updated_at": datetime.now().isoformat(),
-        })
+        research_jobs[report_id]["status"] = "in_progress"
+        set_stage(report_id, "10%", "Building research state")
+        state = request.model_dump()  # request fields have the same names as the state's business inputs
+        state["research_results"] = {}
+        state["section_reports"] = {}
+        state["errors"] = []
 
-        research_state: WorkflowState = {
-            "restaurant_concept": request.restaurant_concept,
-            "investment": request.investment,
-            "target_demographic": request.target_demographic,
-            "special_note": request.special_note,
-            "society": request.society,
-            "local_area": request.local_area,
-            "city": request.city,
-            "state": request.state,
-            "pincode": request.pincode,
-            "country": request.country,
-            "research_results": {},
-            "section_reports": {},
-            "errors": [],
-        }
-
-        research_jobs[report_id].update({
-            "progress": "30%",
-            "current_stage": "Conducting market research",
-            "updated_at": datetime.now().isoformat(),
-        })
-
-        state = ResearchWorkflow().run(research_state)
+        set_stage(report_id, "30%", "Conducting market research")
+        state = ResearchWorkflow().run(state)
         research_file = save_research_results(state)  # same evidence file as command-line runs
 
-        research_jobs[report_id].update({
-            "progress": "70%",
-            "current_stage": "Generating report sections",
-            "updated_at": datetime.now().isoformat(),
-        })
-
+        set_stage(report_id, "70%", "Generating report sections")
         state = ReportWorkflow().run(state)
+        final_report = ReportCompiler().compile(dict(state))
 
-        compiler = ReportCompiler()
-        final_report = compiler.compile(dict(state))
+        set_stage(report_id, "90%", "Exporting report")
+        state["export_paths"] = export_report(final_report, dict(state), research_file)
 
-        research_jobs[report_id].update({
-            "progress": "90%",
-            "current_stage": "Exporting report",
-            "updated_at": datetime.now().isoformat(),
-        })
-
-        files = export_report(final_report, dict(state), research_file)
-        state["export_paths"] = files
-
-        research_jobs[report_id].update({
-            "status": "completed",
-            "progress": "100%",
-            "current_stage": "Report generation completed",
-            "result": dict(state),
-            "updated_at": datetime.now().isoformat(),
-        })
+        research_jobs[report_id]["status"] = "completed"
+        research_jobs[report_id]["result"] = dict(state)
+        set_stage(report_id, "100%", "Report generation completed")
 
     except Exception as e:
-        research_jobs[report_id].update({
-            "status": "failed",
-            "progress": "0%",
-            "current_stage": "Error occurred",
-            "error": str(e),
-            "updated_at": datetime.now().isoformat(),
-        })
-
-# List all research jobs (admin endpoint)
-@app.get("/admin/research-jobs")
-async def list_research_jobs(limit: int = 10):
-    """List all research jobs (admin only)"""
-    
-    jobs = list(research_jobs.items())[-limit:]
-    
-    return {
-        "total_jobs": len(research_jobs),
-        "jobs": [
-            {
-                "report_id": report_id,
-                "status": job["status"],
-                "concept": job["request"]["restaurant_concept"],
-                "created_at": job["created_at"]
-            }
-            for report_id, job in jobs
-        ]
-    }
+        research_jobs[report_id]["status"] = "failed"
+        research_jobs[report_id]["error"] = str(e)
+        set_stage(report_id, "0%", "Error occurred")
