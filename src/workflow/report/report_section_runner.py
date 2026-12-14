@@ -93,6 +93,7 @@ class ReportSectionRunner:
         else:
             formatted_evidence, sources = self._evidence_context(
                 section["research_section"], state, limits,
+                skip_google_local=bool(competitor_table),
             )
 
         context = {key: (state.get(key) or "") for key in _INPUT_KEYS}
@@ -109,8 +110,11 @@ class ReportSectionRunner:
 
     def _evidence_context(
         self, research_section: str, state: WorkflowState, limits: dict[str, Any],
+        skip_google_local: bool = False,
     ) -> tuple[str, list[str]]:
         evidence = state.get("research_results", {}).get(research_section, {}).get("evidence", [])
+        if skip_google_local:  # the code-built table already shows these places; the LLM may name only those
+            evidence = [item for item in evidence if item.get("tool") != "google_local"]
         evidence = self._mix_tools(evidence, limits.get("max_tool_results_per_section", 10))
         sources = EvidenceProcessor.collect_sources(evidence)
         return self._format_evidence(evidence, limits), sources

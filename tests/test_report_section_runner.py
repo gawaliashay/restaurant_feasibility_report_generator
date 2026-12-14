@@ -270,13 +270,15 @@ class TestCompetitorTable:
     def test_table_is_given_to_llm_and_shown_first(self, mock_config, mock_prompts):
         mock_config.get.side_effect = _competitive_config(competitor_table=True)
         mock_prompts.get_prompt.side_effect = lambda group, name, default="": (
-            "Table: {competitor_table}" if name == "competitive_analysis_prompt" else default
+            "Table: {competitor_table}\nInsights: {section_insights}"
+            if name == "competitive_analysis_prompt" else default
         )
         runner = ReportSectionRunner()
         runner.llm = MagicMock()
         runner.llm.invoke.return_value = MagicMock(content="## Competitor Landscape\nOne strong rival.")
+        amber = {**SAANDAN, "title": "Amber", "content": "Amber", "extra": {**SAANDAN["extra"], "reviews": 19}}
 
-        result = runner.run("competitive_report", _competitive_state([SAANDAN]))
+        result = runner.run("competitive_report", _competitive_state([SAANDAN, amber]))
 
         assert result["status"] == "success"
         assert result["report"].startswith("## Competitor Table\nEstablished competitors")
@@ -284,6 +286,7 @@ class TestCompetitorTable:
         assert "| Saandan | Restaurant | 4.0 | 1,770 |" in result["report"]
         assert result["report"].endswith("## Competitor Landscape\nOne strong rival.")
         assert "| Saandan |" in runner.llm.invoke.call_args.args[0]  # LLM sees the same table
+        assert "Amber" not in runner.llm.invoke.call_args.args[0]  # places outside the table never reach the LLM
 
     @patch("src.workflow.report.report_section_runner.prompts_loader")
     @patch("src.workflow.report.report_section_runner.config_loader")
