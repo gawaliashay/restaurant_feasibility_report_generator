@@ -80,7 +80,7 @@ class ModelLoader:
 
         api_key = config.get("api_key")
         if api_key:
-            params["google_api_key" if provider == "google" else "api_key"] = api_key
+            params["api_key"] = api_key
 
         try:
             instance = self._load_class(import_path)(**params)

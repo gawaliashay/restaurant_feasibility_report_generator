@@ -23,15 +23,15 @@ os.environ.setdefault("DEEPEVAL_TELEMETRY_OPT_OUT", "YES")  # send no usage data
 os.environ.setdefault("DEEPEVAL_PER_ATTEMPT_TIMEOUT_SECONDS_OVERRIDE", "300")  # long prompts need slow judge calls
 
 from deepeval.metrics import AnswerRelevancyMetric, FaithfulnessMetric, GEval
-from deepeval.models import GPTModel
-from deepeval.test_case import LLMTestCase, LLMTestCaseParams
+from deepeval.models import OpenAIModel
+from deepeval.test_case import LLMTestCase, SingleTurnParams
 
 from src.configuration.config_loader import config_loader  # also loads OPENAI_API_KEY from .env
 
 # Stronger than the writer (gpt-4o-mini), so it does not grade its own work. The token cap stops
 # a looping answer early and cheaply instead of running to 32k tokens.
 # gpt-4.1 looped on DeepEval's verdict step (endless tabs), gpt-4o did not.
-JUDGE_MODEL = GPTModel(model="gpt-4o", generation_kwargs={"max_tokens": 4096})
+JUDGE_MODEL = OpenAIModel(model="gpt-4o", generation_kwargs={"max_tokens": 4096})
 THRESHOLD = 0.8
 
 
@@ -47,7 +47,7 @@ def groundedness() -> GEval:
             "means is unsupported.",
             "Give a high score only if nearly all claims are supported, and name each unsupported claim.",
         ],
-        evaluation_params=[LLMTestCaseParams.ACTUAL_OUTPUT, LLMTestCaseParams.RETRIEVAL_CONTEXT],
+        evaluation_params=[SingleTurnParams.ACTUAL_OUTPUT, SingleTurnParams.RETRIEVAL_CONTEXT],
         threshold=THRESHOLD,
         model=JUDGE_MODEL,
     )

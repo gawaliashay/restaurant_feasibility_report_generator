@@ -145,7 +145,7 @@ class TestReportSectionRunner:
         mock_prompts.get_prompt.return_value = "Template: {section_insights}"
         mock_config.get.side_effect = lambda key, default=None: {
             "limits": {
-                "max_tool_results_cross_section": 25,
+                "max_summary_chars_for_sections": 800,
                 "max_text_per_result": 300,
             },
             "report.sections": {
