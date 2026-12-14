@@ -25,7 +25,7 @@ Stage checkers (same graphs, stop after one stage):
 | Module                        | Role                                                                                                  |
 | ----------------------------- | ----------------------------------------------------------------------------------------------------- |
 | `research_pipeline_runner.py` | Research only; save evidence JSON (`processed_evidence/research_results_*.json`)                      |
-| `report_pipeline_runner.py`   | Report + compile from saved research JSON (newest file under `processed_evidence/`). No tool calls     |
+| `report_pipeline_runner.py`   | Report + compile from a saved research JSON (argument, or newest under `processed_evidence/`). Restores that run's saved `inputs`. No tool calls |
 
 
 Tools are not a separate runner. Research nodes call `run_tool` (tool pipeline below). RAG ingest: `python -m src.rag.run_ingestion_pipeline` (offline). Retrieve is the `rag` tool inside research, not a separate graph.
@@ -100,7 +100,9 @@ flowchart TB
 
 `_build_prompt`: `research_section` set → Insights from `research_results` (`_mix_tools`). `research_section: null` → Insights from other section reports (risk and strategy).
 
-`competitor_table: true` (competitive section): `competitor_table.py` builds the table in code from Google Local evidence (20+ reviews, complete listings, max 10). The LLM receives the table but not the raw Google Local items, and the table is placed above its text.
+`competitor_table: true` (competitive section): `competitor_table.py` builds the table in code from Google Local evidence (20+ reviews, complete listings, max 10). The LLM receives the table but not the raw Google Local items, and the table is placed above its text. Code also writes the price range (caption) and Budget / Mid / Premium price groups (by the top of each price range: up to ₹600, up to ₹1,200, above).
+
+The owner's target customers go only into the strategy prompt, not the evidence sections, so the evidence sections describe the data rather than the owner's plan.
 
 Chat LLM via `model_loader` (`defaults.analysis_llm`). Output: `ReportSectionResult`. Retry: `reporting.retry`.
 
@@ -147,6 +149,8 @@ flowchart TD
 | `rag`           | `rag_search.rag_search` → RAG retrieve below        |
 
 Both SerpAPI tools use `serpapi.serpapi_request` (settings, request, errors; the API key is hidden in error messages).
+It retries once on `Timeout` / `ConnectionError` only; HTTP and other errors fail immediately.
+Each `TOOLS` entry is wrapped with LangSmith `traceable(run_type="tool")`.
 
 
 Failed calls go on section `errors`. Remaining successes still pass through `EvidenceProcessor`.
@@ -193,12 +197,16 @@ Limits: `rag_retrieval` in `configs.yaml`. Truncation is in the retriever. No ch
 
 ---
 
-## Report check (evals)
+## Evals
 
 `python -m evals.check_report_numbers` reads the newest report and research JSON (no LLM, no API calls):
 
 1. Every competitor table cell is compared with the Google Local evidence.
 2. Every number in the five evidence sections must appear in that section's own evidence. Rounded numbers can show up as false alarms.
+
+`python -m evals.eval_tools [research_file]`: lists each configured search as OK (items kept), FAILED (error) or EMPTY. No API calls.
+
+`python -m evals.eval_sections [report_file]`: DeepEval. For each evidence section, the saved `prompt` is the retrieval context and the section text is the output. Metrics: Faithfulness, Groundedness (G-Eval) and Answer Relevancy. Judge `gpt-4o` (paid).
 
 ---
 
@@ -208,7 +216,7 @@ Limits: `rag_retrieval` in `configs.yaml`. Truncation is in the retriever. No ch
 | ----- | ---- | ------- |
 | `.env` | Directory names | `REPORTS_DIRECTORY`, `PROCESSED_EVIDENCE_DIRECTORY` |
 | `configs.yaml` → `paths` | Resolved at load via `${ENV_VAR}` | `paths.reports`, `paths.processed_evidence` |
-| Runners / `export_report` | Read `paths.*`; write files | Evidence JSON + `report_*.md` / `.json` |
+| Runners / `export_report` | Read `paths.*`; write files | Evidence JSON (with `inputs`) + `report_*.md` / `.json` (with `research_file`, `sections` incl. prompts) |
 | `WorkflowState.export_paths` | Runtime output (not YAML) | `{"md": "...", "json": "..."}` after export; API download uses this |
 
 Defaults match repo layout: `processed_evidence/`, `reports/`. Change `.env` only — no code edits needed.

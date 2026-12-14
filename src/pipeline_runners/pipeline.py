@@ -2,12 +2,7 @@
 
 import json
 import os
-import sys
 from datetime import datetime
-from pathlib import Path
-
-if __name__ == "__main__":
-    sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 
 from src.configuration.config_loader import config_loader
 from src.graph_states.workflow_states import WorkflowState
@@ -65,7 +60,6 @@ def main() -> None:
 
     state = ReportWorkflow().run(state)
     files = export_report(ReportCompiler().compile(dict(state)), dict(state), research_file)
-    state["export_paths"] = files
     print("Wrote", files["md"])
     print("Wrote", files["json"])
 

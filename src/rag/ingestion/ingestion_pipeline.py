@@ -94,13 +94,6 @@ class IngestionPipeline:
             logger.exception(f"Online PDF ingestion failed: {exc}")
             return {"url": url, "status": "failed", "error": str(exc)}
 
-    def ingest_directory(self, directory: Path) -> Dict[str, Any]:
-        """Ingest all supported files in a directory."""
-        files = []
-        for extension in ["*.pdf", "*.docx", "*.txt", "*.md", "*.html"]:
-            files.extend(directory.rglob(extension))
-        return self.ingest_files(files)
-
     def _create_chunks(self, parsed_document) -> List[DocumentChunk]:
         """Split document content into chunks."""
         texts = self.chunker.split_text(parsed_document.content)

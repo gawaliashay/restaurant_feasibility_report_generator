@@ -1,8 +1,4 @@
-import sys
-from pathlib import Path
 from unittest.mock import patch
-
-sys.path.insert(0, str(Path(__file__).parent.parent))  # app/ is not an installed package (same as other tests)
 
 from app import main
 

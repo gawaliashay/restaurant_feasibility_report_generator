@@ -56,7 +56,7 @@ How the graphs, tools, and RAG are wired: **[ARCHITECTURE.md](ARCHITECTURE.md)**
 
 Evidence first, then writing, then a document. RAG is **one tool** (compliance retrieve), not the whole product.
 
-**1. Research (no chat LLM).** Five sections in parallel: market, competitive, location, demographics, compliance. Tools and queries live in `configs.yaml`. Tavily, Google Local, Google Trends, and RAG return raw results, then `EvidenceItem` records (source, title, content, Google Local type/rating/reviews/price/services), deduped, interleaved so every search keeps a share, and capped.
+**1. Research (no chat LLM).** Five sections in parallel: market, competitive, location, demographics, compliance. Tools and queries live in `configs.yaml`. Tavily, Google Local, Google Trends, and RAG return raw results, then `EvidenceItem` records (source, title, content, Google Local type/rating/reviews/price/services), deduped, interleaved so every search keeps a share, and capped. Google Trends values are labelled `search interest N/100` so the LLM does not read them as counts.
 
 **2. Report (chat LLM per section).** A LangGraph DAG writes Markdown from Insights only. Market through compliance can run together. **Risk** waits on those drafts. **Strategy** waits on risk. Risk and strategy do not re-query tools.
 
@@ -107,7 +107,7 @@ Configured under `report.sections` in `src/configuration/configs.yaml`.
 | Strategic recommendations | Positioning, action plan, GO / CONDITIONAL GO / NO GO | Drafts including risk |
 
 
-The competitor table is **built in code** (`competitor_table.py`) from Google Local data, not written by the LLM: places with **20 or more** reviews and a complete listing (type, rating, reviews, price, services), most reviewed first, up to 10. The LLM writes only the commentary around it and does not receive the raw place data. Citations are inline (`*Sources: …`*). Prompts instruct the model to stay on Insights (no invented market sizes or placeholder `N/A` cells).
+The competitor table is **built in code** (`competitor_table.py`) from Google Local data, not written by the LLM: places with **20 or more** reviews and a complete listing (type, rating, reviews, price, services), most reviewed first, up to 10. Code also states the price range above the table and groups places into Budget / Mid / Premium below it; the prompt tells the LLM to copy those groups, not redo them. The LLM writes only the commentary around it and does not receive the raw place data. Citations are inline (`*Sources: …`*). Prompts instruct the model to stay on Insights (no invented market sizes or placeholder `N/A` cells).
 
 ---
 
@@ -121,6 +121,7 @@ The competitor table is **built in code** (`competitor_table.py`) from Google Lo
 | `google_trends` | SerpAPI                  | Interest over time (India)                    |
 | `rag`           | Qdrant retrieve          | Licenses, hours, penalties                    |
 
+SerpAPI calls are retried once on a timeout or dropped connection; other errors fail straight away. Each tool call is traced in LangSmith (when enabled), so per-tool speed and failures are visible there.
 
 Compliance ingest (`python -m src.rag.run_ingestion_pipeline`) loads `rag_sources`: local PDFs, websites, and PDFs fetched by URL. At runtime the RAG tool **retrieves** only (`top_k`, score threshold, chunk length). Execution path: [ARCHITECTURE.md](ARCHITECTURE.md#tool-pipeline) and [RAG pipeline](ARCHITECTURE.md#rag-pipeline).
 
@@ -128,7 +129,7 @@ Compliance ingest (`python -m src.rag.run_ingestion_pipeline`) loads `rag_source
 
 ## Quick start
 
-Python **3.13+**. API keys: OpenAI (or switch `defaults.analysis_llm`), Tavily, SerpAPI, Qdrant. LangSmith is optional.
+Python **3.13+**. API keys: OpenAI (or switch `defaults.analysis_llm`), Tavily, SerpAPI, Qdrant. LangSmith is optional (tracing, including per-tool timing).
 
 ```bash
 python -m venv .venv
@@ -145,17 +146,22 @@ python -m src.rag.run_ingestion_pipeline
 python -m src.pipeline_runners.pipeline
 pytest tests/ -q
 python -m evals.check_report_numbers
+python -m evals.eval_tools
+python -m evals.eval_sections     # paid: OpenAI judge
 ```
 
 No CLI flags on the product run. `pipeline` is research → report → compile → save.
+The research JSON saves the run's inputs (concept, location, …). The report JSON saves each section's text, the exact prompt sent to the LLM, and which research file it came from, so any report can be re-checked later.
 
 
 | Command                                                   | What it does                                                                                          |
 | --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | `python -m src.pipeline_runners.pipeline`                 | Full run. Writes `reports/report_*.md` and `.json`, plus `processed_evidence/research_results_*.json` |
 | `python -m src.pipeline_runners.research_pipeline_runner` | Research graph only. Writes `processed_evidence/research_results_*.json`                              |
-| `python -m src.pipeline_runners.report_pipeline_runner`   | Report + compile from the **newest** saved research JSON. Writes `reports/report_*.md` and `.json`    |
+| `python -m src.pipeline_runners.report_pipeline_runner [research_file]` | Report + compile from the given research JSON (default: newest), using that run's saved inputs. Writes `reports/report_*.md` and `.json` |
 | `python -m evals.check_report_numbers`                    | Checks the newest report against its data (no LLM): competitor table cells, and numbers the LLM wrote that are not in its evidence |
+| `python -m evals.eval_tools`                              | For each configured search in the newest research JSON: evidence kept, failed (with error), or empty. No API calls |
+| `python -m evals.eval_sections`                           | DeepEval on the newest report: Faithfulness, Groundedness (G-Eval) and Answer Relevancy per evidence section, judged against the saved prompt. Uses OpenAI `gpt-4o` (paid). Dev dependency: `uv sync --group dev` |
 
 
 RAG ingest is not a pipeline stage: `python -m src.rag.run_ingestion_pipeline` fills Qdrant. Retrieve runs inside research (compliance).
@@ -233,7 +239,9 @@ HTTP API (same workflows): `python -m app.run_api` — [http://127.0.0.1:8000/do
 │       └── create_unique_uuid.py      # IDs for jobs / records
 ├── tests/                             # unit tests (fake data, no API calls)
 ├── evals/
-│   └── check_report_numbers.py        # check a saved report against its data (no LLM)
+│   ├── check_report_numbers.py        # check a saved report against its data (no LLM)
+│   ├── eval_tools.py                  # per-search result: kept / failed / empty (no API calls)
+│   └── eval_sections.py               # DeepEval LLM-judge scores per report section (paid)
 ├── processed_evidence/                # research_results_*.json (evidence packet)
 └── reports/                           # report_*.md and report_*.json
 ```

@@ -215,13 +215,3 @@ class UniversalDocumentParser:
         content = content.replace("\r\n", "\n")
         content = re.sub(r"\n{3,}", "\n\n", content)
         return content.strip()
-
-    def parse_multiple(self, file_paths: list[str | Path]) -> list[ParsedDocument]:
-        """Parse multiple files."""
-        results = []
-        for path in file_paths:
-            try:
-                results.append(self.parse(path))
-            except Exception as exc:
-                logger.error(f"Failed to parse {Path(path).name}: {exc}")
-        return results

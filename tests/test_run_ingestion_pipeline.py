@@ -5,16 +5,11 @@ Config, Qdrant and the ingestion pipeline are replaced with fakes,
 so these tests make no network or paid API calls.
 """
 
-import sys
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 import pytest
-
-project_root = Path(__file__).parent.parent
-if str(project_root) not in sys.path:
-    sys.path.insert(0, str(project_root))
 
 import src.rag.run_ingestion_pipeline as ingestion_module
 

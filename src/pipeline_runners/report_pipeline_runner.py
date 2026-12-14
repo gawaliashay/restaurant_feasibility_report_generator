@@ -4,11 +4,6 @@ import argparse
 import glob
 import json
 import os
-import sys
-from pathlib import Path
-
-if __name__ == "__main__":
-    sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
 
 from src.configuration.config_loader import config_loader
 from src.pipeline_runners.pipeline import build_state
@@ -37,7 +32,6 @@ def main(research_file: str | None = None) -> None:
 
     state = ReportWorkflow().run(state)
     files = export_report(ReportCompiler().compile(dict(state)), dict(state), path)
-    state["export_paths"] = files
     print("Wrote", files["md"])
     print("Wrote", files["json"])
 
