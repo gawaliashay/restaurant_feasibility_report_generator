@@ -13,7 +13,7 @@ Opening a restaurant is a capital decision made **before** the first cover. The 
 - Choosing a **format the neighbourhood will not support** (wrong prices, wrong hours, wrong cuisine for who actually lives and works there).
 - Underestimating **who already owns the street** — nearby kitchens, prices, and whether they are established enough to matter.
 - Signing a lease on a **site customers cannot reach easily** (access, landmarks, traffic) and discovering **licenses and operating rules** only after rent starts.
-- Paying for a consultant deck that takes weeks, or asking a chatbot that has **no Maps listings, no Trends data, and no FSSAI / Shops Act text**.
+- Paying for a consultant deck that takes weeks, or asking a chatbot that has **no local business listings, no Trends data, and no FSSAI / Shops Act text**.
 
 City blogs and “food industry TAM” slides do not tell an owner whether **this** corner can carry **this** concept. What they need is a **report they can read and act on**.
 
@@ -39,8 +39,8 @@ You set concept, neighbourhood, city, and investment. The document answers, in o
 | In the report   | Real data                                                    | Why it helps the owner                                                    |
 | --------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------- |
 | Market          | Search + Google Trends for this cuisine / this city          | See if interest is real and steady, not a national “F&B is growing” claim |
-| Competitors     | Google Maps: nearby kitchens, ratings, review counts, prices | See who already owns the street before you copy a menu or a ticket        |
-| Location        | Maps + local search: access, landmarks, traffic              | Check whether customers can actually reach the site                       |
+| Competitors     | Google Local: nearby restaurants with type, rating, review count, price, services | See who already owns the street before you copy a menu or a ticket        |
+| Location        | Google Local (colleges, malls, companies nearby) + web search: access, traffic | Check whether customers can actually reach the site                       |
 | Demographics    | Local population and spend signals from web sources          | Match hours and menu to who lives and works nearby                        |
 | Compliance      | Official FSSAI / shops text from the RAG store               | Know licenses, hours, and penalties before rent starts                    |
 | Risk + strategy | Built from the sections above                                | Plain list of what can fail, then GO / CONDITIONAL GO / NO GO             |
@@ -56,9 +56,9 @@ How the graphs, tools, and RAG are wired: **[ARCHITECTURE.md](ARCHITECTURE.md)**
 
 Evidence first, then writing, then a document. RAG is **one tool** (compliance retrieve), not the whole product.
 
-**1. Research (no chat LLM).** Five sections in parallel: market, competitive, location, demographics, compliance. Tools and queries live in `configs.yaml`. Tavily, Google Maps, Google Trends, and RAG return raw results, then `EvidenceItem` records (source, title, content, Maps rating/reviews), deduped and capped.
+**1. Research (no chat LLM).** Five sections in parallel: market, competitive, location, demographics, compliance. Tools and queries live in `configs.yaml`. Tavily, Google Local, Google Trends, and RAG return raw results, then `EvidenceItem` records (source, title, content, Google Local type/rating/reviews/price/services), deduped, interleaved so every search keeps a share, and capped.
 
-**2. Report (chat LLM per section).** A LangGraph DAG writes Markdown from Insights only. Market through compliance can run together. **Risk** waits on those drafts. **Strategy** waits on risk. Risk and strategy do not re-query Maps.
+**2. Report (chat LLM per section).** A LangGraph DAG writes Markdown from Insights only. Market through compliance can run together. **Risk** waits on those drafts. **Strategy** waits on risk. Risk and strategy do not re-query tools.
 
 **3. Compile (no LLM).** Stack successful sections in YAML order, executive summary from first paragraphs, conclusion from the strategy verdict and first actions. Export: `reports/report_*.md` and `.json`.
 
@@ -67,7 +67,7 @@ Concept + location + investment
               │
               ▼
      Research graph          parallel · tools only · no chat LLM
-     Tavily · Maps · Trends · RAG
+     Tavily · Google Local · Trends · RAG
               │
               ▼
      Report graph            LLM per section · DAG
@@ -87,7 +87,7 @@ Concept + location + investment
 
 LangGraph state is a `TypedDict` with reducers so parallel nodes merge. Pydantic (`EvidenceItem`, `ResearchSectionResult`, `ReportSectionResult`) validates payloads at node boundaries.
 
-YAML **names** tools; `src/common/tools/tool_registry.py` **maps** names to functions. Adding a source is a config line plus a registry entry, not a graph rewrite.
+YAML **names** tools; `src/tools/registry.py` **maps** names to functions (one file per tool in `src/tools/`). Adding a source is a tool file, a config line and a registry entry, not a graph rewrite.
 
 ---
 
@@ -99,15 +99,15 @@ Configured under `report.sections` in `src/configuration/configs.yaml`.
 | Section                   | Question it answers                                   | Evidence              |
 | ------------------------- | ----------------------------------------------------- | --------------------- |
 | Market analysis           | Is there demand for this format?                      | Trends + web search   |
-| Competitive analysis      | Who operates nearby, and at what price?               | Maps + web search     |
-| Location analysis         | Is the locality workable as a site?                   | Maps + web search     |
+| Competitive analysis      | Who operates nearby, and at what price?               | Google Local + web search |
+| Location analysis         | Is the locality workable as a site?                   | Google Local + web search |
 | Customer demographics     | Who lives here?                                       | Web search            |
 | Compliance                | What must the owner obtain and obey?                  | RAG corpus            |
 | Risk assessment           | What can go wrong, with evidence?                     | The five drafts above |
 | Strategic recommendations | Positioning, action plan, GO / CONDITIONAL GO / NO GO | Drafts including risk |
 
 
-Competitor tables use **Google Maps** ratings and review counts (rows with **20 or more** Maps reviews). Citations are inline (`*Sources: …`*). Prompts instruct the model to stay on Insights (no invented market sizes or placeholder `N/A` cells).
+The competitor table is **built in code** (`competitor_table.py`) from Google Local data, not written by the LLM: places with **20 or more** reviews and a complete listing (type, rating, reviews, price, services), most reviewed first, up to 10. The LLM writes only the commentary around it and does not receive the raw place data. Citations are inline (`*Sources: …`*). Prompts instruct the model to stay on Insights (no invented market sizes or placeholder `N/A` cells).
 
 ---
 
@@ -117,8 +117,8 @@ Competitor tables use **Google Maps** ratings and review counts (rows with **20 
 | Name            | Provider                 | Role                                          |
 | --------------- | ------------------------ | --------------------------------------------- |
 | `tavily_search` | Tavily                   | Market, location, and demographic web results |
-| `google_maps`   | SerpAPI (`google_local`) | Competitors and nearby anchors                |
-| `google_trends` | SerpAPI                  | Interest over time                            |
+| `google_local`  | SerpAPI                  | Competitors and nearby anchors                |
+| `google_trends` | SerpAPI                  | Interest over time (India)                    |
 | `rag`           | Qdrant retrieve          | Licenses, hours, penalties                    |
 
 
@@ -144,6 +144,7 @@ Set in `.env`: `OPENAI_API_KEY`, `TAVILY_API_KEY`, `SERPAPI_API_KEY`, `SERPAPI_E
 python -m src.rag.run_ingestion_pipeline
 python -m src.pipeline_runners.pipeline
 pytest tests/ -q
+python -m evals.check_report_numbers
 ```
 
 No CLI flags on the product run. `pipeline` is research → report → compile → save.
@@ -154,6 +155,7 @@ No CLI flags on the product run. `pipeline` is research → report → compile �
 | `python -m src.pipeline_runners.pipeline`                 | Full run. Writes `reports/report_*.md` and `.json`, plus `processed_evidence/research_results_*.json` |
 | `python -m src.pipeline_runners.research_pipeline_runner` | Research graph only. Writes `processed_evidence/research_results_*.json`                              |
 | `python -m src.pipeline_runners.report_pipeline_runner`   | Report + compile from the **newest** saved research JSON. Writes `reports/report_*.md` and `.json`    |
+| `python -m evals.check_report_numbers`                    | Checks the newest report against its data (no LLM): competitor table cells, and numbers the LLM wrote that are not in its evidence |
 
 
 RAG ingest is not a pipeline stage: `python -m src.rag.run_ingestion_pipeline` fills Qdrant. Retrieve runs inside research (compliance).
@@ -192,23 +194,25 @@ HTTP API (same workflows): `python -m app.run_api` — [http://127.0.0.1:8000/do
 │   ├── workflow/
 │   │   ├── research/                  # tools only; no chat LLM
 │   │   │   ├── research_workflow.py   # parallel graph, one node per section
-│   │   │   └── research_section_runner.py  # run tools → evidence
+│   │   │   ├── research_section_runner.py  # run tools → evidence
+│   │   │   └── evidence_processor.py  # raw tool output → EvidenceItem; dedupe, interleave, cap
 │   │   └── report/                    # chat LLM, then assemble
 │   │       ├── report_workflow.py     # DAG: sections → risk → strategy
 │   │       ├── report_section_runner.py  # prompt + LLM → Markdown
+│   │       ├── competitor_table.py    # competitor table built in code (no LLM)
 │   │       ├── report_compiler.py     # stack sections (no LLM)
 │   │       └── report_exporter.py     # write reports/*.md and *.json
-│   ├── common/                        # shared types, LLM, tools
+│   ├── common/                        # shared types and LLM
 │   │   ├── schemas.py                 # Pydantic evidence and section types
-│   │   ├── model_loader.py            # chat LLM for the report stage
-│   │   └── tools/                     # registry, run_tool, clients
-│   │       ├── tool_registry.py       # YAML name → function
-│   │       ├── tool_pipeline.py       # run_tool: validate, call, return
-│   │       ├── evidence_processor.py  # raw API output → EvidenceItem
-│   │       └── clients/               # Tavily, SerpAPI, RAG
-│   │           ├── tavily_client.py   # web search
-│   │           ├── serpapi_client.py  # Google Maps and Trends
-│   │           └── rag_client.py      # RAG retrieve
+│   │   └── model_loader.py            # chat LLM for the report stage
+│   ├── tools/                         # one file per research tool (fetch raw data only)
+│   │   ├── registry.py                # YAML tool name → function
+│   │   ├── executor.py                # run_tool: validate, call, return
+│   │   ├── tavily_search.py           # web search
+│   │   ├── google_local.py            # nearby places via SerpAPI
+│   │   ├── google_trends.py           # search interest via SerpAPI
+│   │   ├── serpapi.py                 # shared SerpAPI request (key hidden in errors)
+│   │   └── rag_search.py              # RAG retrieve
 │   ├── rag/                           # compliance corpus in Qdrant
 │   │   ├── run_ingestion_pipeline.py  # load local/remote PDFs and websites
 │   │   ├── model_schema.py            # chunk and retrieve types
@@ -227,7 +231,9 @@ HTTP API (same workflows): `python -m app.run_api` — [http://127.0.0.1:8000/do
 │   │       └── custom_exception.py    # app exceptions
 │   └── utils/
 │       └── create_unique_uuid.py      # IDs for jobs / records
-├── tests/                             # unit tests
+├── tests/                             # unit tests (fake data, no API calls)
+├── evals/
+│   └── check_report_numbers.py        # check a saved report against its data (no LLM)
 ├── processed_evidence/                # research_results_*.json (evidence packet)
 └── reports/                           # report_*.md and report_*.json
 ```
