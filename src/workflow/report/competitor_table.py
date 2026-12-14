@@ -14,6 +14,7 @@ from typing import Any
 MIN_REVIEWS = 20  # fewer reviews: too new or too small to count as an established competitor
 MAX_ROWS = 10
 REQUIRED_FIELDS = ["type", "rating", "reviews", "price", "service_options"]
+BUDGET_MAX, MID_MAX = 600, 1200  # price groups, by the top of each place's price range (₹)
 
 
 def build_competitor_table(evidence: list[dict[str, Any]]) -> str:
@@ -38,6 +39,8 @@ def build_competitor_table(evidence: list[dict[str, Any]]) -> str:
             f"{extra['reviews']:,}", extra["price"], extra["service_options"],
         ]
         lines.append("| " + " | ".join(_cell(value) for value in cells) + " |")
+
+    lines += ["", f"Price groups (top of each price range): {_price_groups(rows)}"]
 
     if incomplete:
         busy = ", ".join(
@@ -74,11 +77,31 @@ def _is_complete(place: dict[str, Any]) -> bool:
     return all(place["extra"].get(field) for field in REQUIRED_FIELDS)
 
 
+def _prices(place: dict[str, Any]) -> list[int]:
+    """Numbers in a Google price, e.g. '₹400–1,400' -> [400, 1400]."""
+    return [int(number.replace(",", "")) for number in re.findall(r"\d[\d,]*", str(place["extra"]["price"]))]
+
+
 def _price_range(places: list[dict[str, Any]]) -> str:
     """Lowest to highest price in the table, e.g. '₹200 to ₹1,600'."""
-    prices = [int(number.replace(",", ""))
-              for place in places for number in re.findall(r"\d[\d,]*", str(place["extra"]["price"]))]
+    prices = [price for place in places for price in _prices(place)]
     return f"₹{min(prices):,} to ₹{max(prices):,}"
+
+
+def _price_groups(places: list[dict[str, Any]]) -> str:
+    """Each place in Budget / Mid / Premium by the top of its price range."""
+    budget, mid, premium = [], [], []
+    for place in places:
+        top = max(_prices(place))
+        if top <= BUDGET_MAX:
+            budget.append(_cell(place["title"]))
+        elif top <= MID_MAX:
+            mid.append(_cell(place["title"]))
+        else:
+            premium.append(_cell(place["title"]))
+    groups = [(f"Budget (up to ₹{BUDGET_MAX:,})", budget), (f"Mid (up to ₹{MID_MAX:,})", mid),
+              (f"Premium (above ₹{MID_MAX:,})", premium)]
+    return " ".join(f"{label}: {', '.join(names)}." for label, names in groups if names)
 
 
 def _cell(value: Any) -> str:

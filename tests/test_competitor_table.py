@@ -75,3 +75,12 @@ def test_at_most_ten_rows():
 def test_no_table_when_no_place_has_a_complete_listing():
     assert build_competitor_table([_place("Windmill", 3814, price=None)]) == ""
 
+
+def test_price_groups_use_the_top_of_each_price_range():
+    evidence = [_place("Cheap", 300, price="₹200–400"), _place("Middle", 200, price="₹400–1,200"),
+                _place("Fancy", 100, price="₹600–1,600")]
+
+    table = build_competitor_table(evidence)
+
+    assert ("Price groups (top of each price range): Budget (up to ₹600): Cheap. "
+            "Mid (up to ₹1,200): Middle. Premium (above ₹1,200): Fancy.") in table
