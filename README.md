@@ -166,8 +166,6 @@ The research JSON saves the run's inputs (concept, location, …). The report JS
 
 RAG ingest is not a pipeline stage: `python -m src.rag.run_ingestion_pipeline` fills Qdrant. Retrieve runs inside research (compliance).
 
-Throughput: `resource_limits.mode` (`fast` / `balanced` / `quality`).
-
 HTTP API (same workflows): `python -m app.run_api` — [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs).
 
 ---

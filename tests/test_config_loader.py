@@ -29,13 +29,10 @@ def temp_config_file():
                 }
             }
         },
-        "resource_limits": {
-            "mode": "fast",
-            "fast": {
-                "max_evidence_chars_per_section": 1000,
-                "max_tool_results_per_section": 5,
-                "max_text_per_result": 100,
-            },
+        "limits": {
+            "max_evidence_chars_per_section": 1000,
+            "max_tool_results_per_section": 5,
+            "max_text_per_result": 100,
         },
     }
 
@@ -145,10 +142,9 @@ class TestConfigLoader:
         result = loader.get("business_case.default.restaurant_concept")
         assert result is not None or result is None
 
-    def test_get_resource_limits_mode(self):
+    def test_get_limits(self):
         loader = ConfigLoader()
-        mode = loader.get("resource_limits.mode", "balanced")
-        assert mode in ["fast", "balanced", "quality"]
+        assert isinstance(loader.get("limits.max_text_per_result"), int)
 
     def test_get_research_sections(self):
         loader = ConfigLoader()

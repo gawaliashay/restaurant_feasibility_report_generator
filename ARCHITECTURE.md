@@ -66,7 +66,7 @@ Each node:
 1. Formats YAML query templates from state.
 2. Calls `run_tool` (tool pipeline below).
 3. Normalizes with `EvidenceProcessor` into `EvidenceItem` dicts.
-4. Dedupes, then interleaves by search query (searches take turns, best score first) so the `resource_limits` character cap cannot drop a whole search.
+4. Dedupes, then interleaves by search query (searches take turns, best score first) so the `limits` character cap cannot drop a whole search.
 5. Returns `{ research_results: { section_name: result }, errors: [...] }`.
 
 ---

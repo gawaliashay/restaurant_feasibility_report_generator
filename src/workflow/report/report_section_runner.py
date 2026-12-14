@@ -86,8 +86,7 @@ class ReportSectionRunner:
         self, section: dict[str, Any], state: WorkflowState, competitor_table: str = "",
     ) -> tuple[str, list[str]]:
         template = prompts_loader.get_prompt("reporting", section["prompt"])
-        mode = config_loader.get("resource_limits.mode", "fast")
-        limits = config_loader.get(f"resource_limits.{mode}", {})
+        limits = config_loader.get("limits", {})
 
         if section.get("research_section") is None:
             formatted_evidence, sources = self._cross_section_context(state, limits)

@@ -38,8 +38,7 @@ class EvidenceProcessor:
         if not isinstance(results, list):
             results = [results] if isinstance(results, dict) else []
 
-        mode = config_loader.get("resource_limits.mode", "fast")
-        limits = config_loader.get(f"resource_limits.{mode}", {})
+        limits = config_loader.get("limits", {})
         max_text_per_result = limits.get("max_text_per_result", 300)
 
         evidence = []

@@ -57,10 +57,7 @@ class ResearchSectionRunner:
 
             evidence = self.evidence_processor.dedupe(evidence)
             evidence = self.evidence_processor.interleave_by_query(evidence)
-            mode = config_loader.get("resource_limits.mode", "fast")
-            max_chars = config_loader.get(f"resource_limits.{mode}", {}).get(
-                "max_evidence_chars_per_section", 2000,
-            )
+            max_chars = config_loader.get("limits.max_evidence_chars_per_section", 2000)
             evidence = self.evidence_processor.limit_by_chars(evidence, max_chars)
 
             logger.info(

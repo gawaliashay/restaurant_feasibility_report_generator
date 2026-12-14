@@ -106,9 +106,7 @@ class TestEvidenceProcessor:
         long_content = "This is a long test content. " * 30
         results = [{"title": "Test", "content": long_content}]
         result = processor.process("test_tool", "test_query", results)
-        # Content should be truncated (the actual limit depends on config)
-        # It could be 300, 400, or 500 depending on mode
-        # Just verify it's shorter than the original
+        # Content is cut to limits.max_text_per_result from configs.yaml
         assert len(result[0]["content"]) < len(long_content)
 
     def test_process_invalid_items_are_skipped(self):

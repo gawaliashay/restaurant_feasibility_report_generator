@@ -99,8 +99,7 @@ class TestReportSectionRunner:
         """Test building prompt for single section."""
         mock_prompts.get_prompt.return_value = "Template: {section_insights}"
         mock_config.get.side_effect = lambda key, default=None: {
-            "resource_limits.mode": "fast",
-            "resource_limits.fast": {
+            "limits": {
                 "max_tool_results_per_section": 10,
                 "max_text_per_result": 300,
                 "max_evidence_chars_for_final_report": 6000,
@@ -146,8 +145,7 @@ class TestReportSectionRunner:
         """Test building prompt for cross-section (risk_assessment)."""
         mock_prompts.get_prompt.return_value = "Template: {section_insights}"
         mock_config.get.side_effect = lambda key, default=None: {
-            "resource_limits.mode": "fast",
-            "resource_limits.fast": {
+            "limits": {
                 "max_tool_results_cross_section": 25,
                 "max_text_per_result": 300,
                 "max_evidence_chars_for_final_report": 6000,
@@ -245,8 +243,7 @@ def _competitive_config(competitor_table):
         section["competitor_table"] = True
     return lambda key, default=None: {
         "report.sections": {"competitive_report": section},
-        "resource_limits.mode": "fast",
-        "resource_limits.fast": {"max_tool_results_per_section": 10},
+        "limits": {"max_tool_results_per_section": 10},
     }.get(key, default)
 
 

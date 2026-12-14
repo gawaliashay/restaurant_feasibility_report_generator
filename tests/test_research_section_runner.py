@@ -80,8 +80,7 @@ class TestResearchSectionRunner:
                     "queries": {"test_tool": ["test query"]},
                 }
             },
-            "resource_limits.mode": "fast",
-            "resource_limits.fast": {"max_evidence_chars_per_section": 1000},
+            "limits.max_evidence_chars_per_section": 1000,
         }.get(key, default)
 
         # Mock tool result
@@ -123,8 +122,7 @@ class TestResearchSectionRunner:
                     "queries": {"test_tool": ["test query"]},
                 }
             },
-            "resource_limits.mode": "fast",
-            "resource_limits.fast": {"max_evidence_chars_per_section": 1000},
+            "limits.max_evidence_chars_per_section": 1000,
         }.get(key, default)
 
         mock_run_tool.return_value = {"status": "failed", "error": "Tool error"}
