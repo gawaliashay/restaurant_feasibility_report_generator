@@ -115,32 +115,9 @@ class ReportSectionRunner:
         evidence = state.get("research_results", {}).get(research_section, {}).get("evidence", [])
         if skip_google_local:  # the code-built table already shows these places; the LLM may name only those
             evidence = [item for item in evidence if item.get("tool") != "google_local"]
-        evidence = self._mix_tools(evidence, limits.get("max_tool_results_per_section", 10))
+        evidence = evidence[: limits.get("max_tool_results_per_section", 10)]  # research already took turns between searches
         sources = EvidenceProcessor.collect_sources(evidence)
         return self._format_evidence(evidence), sources
-
-    @staticmethod
-    def _mix_tools(evidence: list[dict[str, Any]], max_items: int) -> list[dict[str, Any]]:
-        """Round-robin across tools so Google Local rows are not dropped behind Tavily."""
-        if not evidence or max_items <= 0:
-            return []
-        if len(evidence) <= max_items:
-            return EvidenceProcessor.sort_by_score(evidence)
-
-        buckets: dict[str, list[dict[str, Any]]] = {}
-        for item in evidence:
-            buckets.setdefault(str(item.get("tool") or "other"), []).append(item)
-        for tool in buckets:
-            buckets[tool] = EvidenceProcessor.sort_by_score(buckets[tool])
-
-        selected: list[dict[str, Any]] = []
-        while len(selected) < max_items and any(buckets.values()):
-            for tool in list(buckets):
-                if buckets[tool]:
-                    selected.append(buckets[tool].pop(0))
-                    if len(selected) >= max_items:
-                        break
-        return selected
 
     def _cross_section_context(
         self, state: WorkflowState, limits: dict[str, Any],
