@@ -129,13 +129,12 @@ Compliance ingest (`python -m src.rag.run_ingestion_pipeline`) loads `rag_source
 
 ## Quick start
 
-Python **3.13+**. API keys: OpenAI (or switch `defaults.analysis_llm`), Tavily, SerpAPI, Qdrant. LangSmith is optional (tracing, including per-tool timing).
+Python **3.13+**. Install [uv](https://docs.astral.sh/uv/) first. API keys: OpenAI (or switch `defaults.analysis_llm`), Tavily, SerpAPI, Qdrant. LangSmith is optional (tracing, including per-tool timing).
 
 ```bash
-python -m venv .venv
+uv sync                    # creates .venv; installs the exact versions in uv.lock (incl. pytest, deepeval)
 # Windows: .venv\Scripts\activate
 # macOS/Linux: source .venv/bin/activate
-pip install -r requirements.txt
 cp .env.example .env
 ```
 
@@ -176,8 +175,8 @@ HTTP API (same workflows): `python -m app.run_api` — [http://127.0.0.1:8000/do
 .
 ├── README.md                          # what this project is and how to run it
 ├── ARCHITECTURE.md                    # graphs, tool pipeline, RAG wiring
-├── requirements.txt                   # Python packages
-├── pyproject.toml                     # project metadata / uv
+├── pyproject.toml                     # the package list, and pytest settings
+├── uv.lock                            # exact versions of every package (made by uv)
 ├── .env.example                       # copy to .env and fill API keys
 ├── app/                               # HTTP API (same pipeline as CLI)
 │   ├── main.py                        # FastAPI routes
