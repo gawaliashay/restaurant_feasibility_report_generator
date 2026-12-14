@@ -16,6 +16,11 @@ from src.configuration.config_loader import config_loader
 from src.logging_exception.logging.logger import logger
 
 
+# Only temporary network problems are worth a second try; a bad key or a bad request is not.
+RETRY_ERRORS = (requests.exceptions.Timeout, requests.exceptions.ConnectionError)
+MAX_ATTEMPTS = 2  # one retry: a slow SerpAPI reply often succeeds on the next try
+
+
 class SerpApiError(Exception):
     """SerpAPI could not return usable results."""
 
@@ -41,19 +46,24 @@ def serpapi_request(params: dict[str, Any]) -> dict[str, Any]:
         raise SerpApiError("SerpAPI endpoint is missing")
 
     logger.info("SerpAPI request", engine=params.get("engine"))
-    try:
-        response = requests.get(
-            endpoint,
-            params={**params, "api_key": api_key},
-            timeout=config.get("timeout"),
-        )
-        response.raise_for_status()
-        data = response.json()
-    except requests.exceptions.RequestException as e:
-        # HTTP errors include the full URL, and SerpAPI puts the key in the URL.
-        message = str(e).replace(api_key, "***")
-        logger.error("SerpAPI request failed", engine=params.get("engine"), error=message)
-        raise SerpApiError(message) from None
+    for attempt in range(1, MAX_ATTEMPTS + 1):
+        try:
+            response = requests.get(
+                endpoint,
+                params={**params, "api_key": api_key},
+                timeout=config.get("timeout"),
+            )
+            response.raise_for_status()
+            data = response.json()
+            break
+        except requests.exceptions.RequestException as e:
+            if isinstance(e, RETRY_ERRORS) and attempt < MAX_ATTEMPTS:
+                logger.warning("SerpAPI timed out or lost connection, retrying", engine=params.get("engine"))
+                continue
+            # HTTP errors include the full URL, and SerpAPI puts the key in the URL.
+            message = str(e).replace(api_key, "***")
+            logger.error("SerpAPI request failed", engine=params.get("engine"), error=message)
+            raise SerpApiError(message) from None
 
     if not isinstance(data, dict):
         raise SerpApiError("Unexpected SerpAPI response")

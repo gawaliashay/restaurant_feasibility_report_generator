@@ -71,6 +71,16 @@ class TestGoogleLocal:
 
         assert result["status"] == "failed"
         assert "timed out" in result["error"]
+        assert get.call_count == 2  # tried once more, then gave up
+
+    def test_timeout_is_retried_once(self, config, get):
+        get.side_effect = [requests.exceptions.Timeout("timed out"),
+                           _response({"local_results": [{"title": "Cafe A"}]})]
+
+        result = google_local("restaurants", "Kothrud, Pune")
+
+        assert result["status"] == "success"
+        assert get.call_count == 2
 
     def test_api_key_is_hidden_in_errors(self, config, get):
         get.side_effect = requests.exceptions.HTTPError(
