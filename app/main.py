@@ -10,6 +10,7 @@ import os
 from datetime import datetime
 
 from src.graph_states.workflow_states import WorkflowState
+from src.pipeline_runners.pipeline import save_research_results
 from src.workflow.research.research_workflow import ResearchWorkflow
 from src.workflow.report.report_workflow import ReportWorkflow
 from src.workflow.report.report_compiler import ReportCompiler
@@ -220,6 +221,7 @@ def execute_research(report_id: str, request: ResearchRequest):
         })
 
         state = ResearchWorkflow().run(research_state)
+        research_file = save_research_results(state)  # same evidence file as command-line runs
 
         research_jobs[report_id].update({
             "progress": "70%",
@@ -238,7 +240,7 @@ def execute_research(report_id: str, request: ResearchRequest):
             "updated_at": datetime.now().isoformat(),
         })
 
-        files = export_report(final_report, dict(state))
+        files = export_report(final_report, dict(state), research_file)
         state["export_paths"] = files
 
         research_jobs[report_id].update({
