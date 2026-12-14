@@ -15,7 +15,7 @@ def main() -> None:
     results = state.get("research_results", {})
     for name, section in results.items():
         print(f"{name}: {len(section.get('evidence', []))} evidence items ({section.get('status')})")
-    print("Wrote", save_research_results(results))
+    print("Wrote", save_research_results(state))
 
 
 if __name__ == "__main__":

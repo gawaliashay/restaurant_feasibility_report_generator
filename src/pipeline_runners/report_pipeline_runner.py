@@ -28,6 +28,7 @@ def main() -> None:
         saved = json.load(f)
 
     state = build_state()
+    state.update(saved.get("inputs", {}))  # inputs of that research run; older files fall back to YAML
     state["research_results"] = saved.get("results", {})
     print("Loaded", path)
 
