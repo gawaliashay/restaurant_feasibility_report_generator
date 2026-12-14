@@ -165,7 +165,7 @@ Failed calls go on section `errors`. Remaining successes still pass through `Evi
 
 ### Ingest
 
-**Files:** `src/rag/run_ingestion_pipeline.py`, `src/rag/ingestion/ingestion_pipeline.py`  
+**Files:** `src/rag/run_ingestion_pipeline.py`, `src/rag/ingestion_pipeline.py`  
 **Sources:** `rag_sources` in `configs.yaml` (`local_pdfs`, `websites`, `online_pdfs`).
 
 ```mermaid
@@ -182,18 +182,17 @@ Collection: `rag_vectorstores.qdrant.collection_name`.
 
 ### Retrieve
 
-**Files:** `src/tools/rag_search.py` → `src/rag/retriever/retriever.py` → `vector_store`
+**Files:** `src/tools/rag_search.py` → `src/rag/retriever.py` → `vector_store`
 
 ```mermaid
 flowchart TD
     Q[query] --> C[rag_search]
     C --> R[Retriever.retrieve]
     R --> V["vector_store.search(top_k, score_threshold)"]
-    V --> X[truncate max_chars_per_chunk]
-    X --> OUT[RetrievedChunk list]
+    V --> OUT[RetrievedChunk list]
 ```
 
-Limits: `rag_retrieval` in `configs.yaml`. Truncation is in the retriever. No chat LLM.
+Limits: `rag_retrieval` in `configs.yaml` (`top_k`, `score_threshold`). Text length is cut once, later, by the evidence processor (`limits.max_text_per_result`). No chat LLM.
 
 ---
 

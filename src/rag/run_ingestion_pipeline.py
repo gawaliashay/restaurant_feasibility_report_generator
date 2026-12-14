@@ -4,8 +4,8 @@
 from pathlib import Path
 
 from src.configuration.config_loader import config_loader
-from src.rag.ingestion.ingestion_pipeline import IngestionPipeline
-from src.rag.vector_store.vector_store import get_vector_store
+from src.rag.ingestion_pipeline import IngestionPipeline
+from src.rag.vector_store import get_vector_store
 
 
 def run_ingestion_pipeline() -> None:

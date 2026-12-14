@@ -13,7 +13,7 @@ from typing import Any
 import requests
 
 from src.configuration.config_loader import config_loader
-from src.logging_exception.logging.logger import logger
+from src.logging_exception.logger import logger
 
 
 # Only temporary network problems are worth a second try; a bad key or a bad request is not.

@@ -1,4 +1,4 @@
-# src\logging_exception\logging\logger.py
+# src/logging_exception/logger.py
 
 """
 Structured logging: run_id, rotating file, readable console, sensitive-field masking.
@@ -8,13 +8,13 @@ import logging
 import os
 import re
 import sys
+import uuid
 from datetime import datetime
 from logging.handlers import RotatingFileHandler
 
 import structlog
 from structlog.contextvars import bind_contextvars
 
-from src.utils.create_unique_uuid import generate_uuid
 
 LOG_CONSOLE_DEV = os.getenv("LOG_CONSOLE_DEV", "1") == "1"
 LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO").upper()
@@ -93,7 +93,7 @@ def _quiet_noisy_loggers() -> None:
 
 
 def _setup_logging() -> None:
-    run_id = generate_uuid()
+    run_id = str(uuid.uuid4())
     bind_contextvars(run_id=run_id)
 
     log_root = os.path.join(os.getcwd(), LOG_DIR)

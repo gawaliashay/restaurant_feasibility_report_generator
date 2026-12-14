@@ -102,7 +102,6 @@ class TestReportSectionRunner:
             "limits": {
                 "max_tool_results_per_section": 10,
                 "max_text_per_result": 300,
-                "max_evidence_chars_for_final_report": 6000,
             },
             "report.sections": {
                 "market_report": {"prompt": "market_analysis_prompt"}
@@ -148,7 +147,6 @@ class TestReportSectionRunner:
             "limits": {
                 "max_tool_results_cross_section": 25,
                 "max_text_per_result": 300,
-                "max_evidence_chars_for_final_report": 6000,
             },
             "report.sections": {
                 "market_analysis": {"research_section": "market_analysis"},
@@ -187,7 +185,7 @@ class TestReportSectionRunner:
     def test_format_evidence_empty(self):
         """Test formatting empty evidence."""
         runner = ReportSectionRunner()
-        result = runner._format_evidence([], {})
+        result = runner._format_evidence([])
         assert result == "No evidence available."
 
     def test_format_evidence_with_items(self):
@@ -202,8 +200,7 @@ class TestReportSectionRunner:
                 "extra": {"rating": 4.5},
             }
         ]
-        limits = {"max_text_per_result": 300, "max_evidence_chars_for_final_report": 6000}
-        result = runner._format_evidence(evidence, limits)
+        result = runner._format_evidence(evidence)
         assert "Source: Test Source" in result
         assert "Title: Test Title" in result
         assert "Test content" in result

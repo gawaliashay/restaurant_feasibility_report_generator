@@ -123,7 +123,7 @@ The competitor table is **built in code** (`competitor_table.py`) from Google Lo
 
 SerpAPI calls are retried once on a timeout or dropped connection; other errors fail straight away. Each tool call is traced in LangSmith (when enabled), so per-tool speed and failures are visible there.
 
-Compliance ingest (`python -m src.rag.run_ingestion_pipeline`) loads `rag_sources`: local PDFs, websites, and PDFs fetched by URL. At runtime the RAG tool **retrieves** only (`top_k`, score threshold, chunk length). Execution path: [ARCHITECTURE.md](ARCHITECTURE.md#tool-pipeline) and [RAG pipeline](ARCHITECTURE.md#rag-pipeline).
+Compliance ingest (`python -m src.rag.run_ingestion_pipeline`) loads `rag_sources`: local PDFs, websites, and PDFs fetched by URL. At runtime the RAG tool **retrieves** only (`top_k`, score threshold). Execution path: [ARCHITECTURE.md](ARCHITECTURE.md#tool-pipeline) and [RAG pipeline](ARCHITECTURE.md#rag-pipeline).
 
 ---
 
@@ -218,22 +218,14 @@ HTTP API (same workflows): `python -m app.run_api` — [http://127.0.0.1:8000/do
 │   │   └── rag_search.py              # RAG retrieve
 │   ├── rag/                           # compliance corpus in Qdrant
 │   │   ├── run_ingestion_pipeline.py  # load local/remote PDFs and websites
-│   │   ├── model_schema.py            # chunk and retrieve types
-│   │   ├── parser/
-│   │   │   └── parser.py              # read PDFs and web pages
-│   │   ├── ingestion/
-│   │   │   └── ingestion_pipeline.py  # parse → split → embed → store
-│   │   ├── vector_store/
-│   │   │   └── vector_store.py        # Qdrant write and search
-│   │   └── retriever/
-│   │       └── retriever.py           # search and truncate chunks (retrieve-only)
-│   ├── logging_exception/
-│   │   ├── logging/
-│   │   │   └── logger.py              # logging
-│   │   └── exception/
-│   │       └── custom_exception.py    # app exceptions
-│   └── utils/
-│       └── create_unique_uuid.py      # IDs for jobs / records
+│   │   ├── ingestion_pipeline.py      # parse → split → embed → store
+│   │   ├── parser.py                  # read PDFs and web pages
+│   │   ├── vector_store.py            # Qdrant write and search
+│   │   ├── retriever.py               # find the most similar chunks (retrieve-only)
+│   │   └── model_schema.py            # chunk and retrieve types
+│   └── logging_exception/
+│       ├── logger.py                  # structured logging (run ID, secrets masked)
+│       └── custom_exception.py        # app exceptions
 ├── tests/                             # unit tests (fake data, no API calls)
 ├── evals/
 │   ├── check_report_numbers.py        # check a saved report against its data (no LLM)

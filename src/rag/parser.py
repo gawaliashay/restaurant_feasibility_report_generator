@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 from io import BytesIO
 
-from src.logging_exception.logging.logger import logger
+from src.logging_exception.logger import logger
 from src.rag.model_schema import ParsedDocument
 
 

@@ -6,8 +6,8 @@ import importlib
 from typing import Any
 
 from src.configuration.config_loader import config_loader
-from src.logging_exception.exception.custom_exception import CustomException
-from src.logging_exception.logging.logger import logger
+from src.logging_exception.custom_exception import CustomException
+from src.logging_exception.logger import logger
 
 class ModelLoader:
     def __init__(self):

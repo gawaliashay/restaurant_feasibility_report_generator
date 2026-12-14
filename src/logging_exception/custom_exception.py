@@ -1,4 +1,4 @@
-# src/logging_exception/exception/custom_exception.py
+# src/logging_exception/custom_exception.py
 
 """Log once on raise; optional chained cause from error_details."""
 
@@ -6,7 +6,7 @@ import os
 import sys
 from typing import Any
 
-from src.logging_exception.logging.logger import logger
+from src.logging_exception.logger import logger
 
 
 class CustomException(Exception):

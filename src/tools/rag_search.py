@@ -3,14 +3,13 @@
 """
 RAG retrieve client for the tool registry.
 
-Calls the retriever directly (no chat LLM). Truncation lives in the retriever.
+Calls the retriever directly (no chat LLM).
 """
 
 from typing import Any
 
-from src.configuration.config_loader import config_loader
-from src.logging_exception.logging.logger import logger
-from src.rag.retriever.retriever import get_retriever
+from src.logging_exception.logger import logger
+from src.rag.retriever import get_retriever
 
 
 def rag_search(query: str) -> dict[str, Any]:
@@ -18,13 +17,7 @@ def rag_search(query: str) -> dict[str, Any]:
         return {"tool": "rag", "status": "failed", "data": [], "error": "Query cannot be empty"}
 
     try:
-        top_k = config_loader.get("rag_retrieval.top_k", 4)
-        threshold = config_loader.get("rag_retrieval.score_threshold", 0.3)
-        chunks = get_retriever().retrieve(
-            query=query.strip(),
-            top_k=top_k,
-            score_threshold=threshold,
-        )
+        chunks = get_retriever().retrieve(query.strip())
         results = [
             {
                 "text": chunk.text,

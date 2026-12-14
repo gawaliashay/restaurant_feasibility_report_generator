@@ -10,10 +10,10 @@ import requests
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
 from src.configuration.config_loader import config_loader
-from src.logging_exception.logging.logger import logger
+from src.logging_exception.logger import logger
 from src.rag.model_schema import DocumentChunk
-from src.rag.parser.parser import UniversalDocumentParser
-from src.rag.vector_store.vector_store import get_vector_store
+from src.rag.parser import UniversalDocumentParser
+from src.rag.vector_store import get_vector_store
 
 # Some sites (e.g. fssai.gov.in) reject the default "python-requests" User-Agent.
 _REQUEST_HEADERS = {"User-Agent": "restaurant-market-research/0.1"}

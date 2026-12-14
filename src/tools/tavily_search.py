@@ -10,7 +10,7 @@ from typing import Any
 from langchain_tavily import TavilySearch
 
 from src.configuration.config_loader import config_loader
-from src.logging_exception.logging.logger import logger
+from src.logging_exception.logger import logger
 
 
 @lru_cache(maxsize=1)

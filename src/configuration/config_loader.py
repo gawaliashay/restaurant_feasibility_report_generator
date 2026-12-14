@@ -10,7 +10,7 @@ from typing import Any
 import yaml
 from dotenv import load_dotenv
 
-from src.logging_exception.logging.logger import logger
+from src.logging_exception.logger import logger
 
 
 class ConfigLoader:

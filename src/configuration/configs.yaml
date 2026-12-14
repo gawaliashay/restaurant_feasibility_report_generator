@@ -172,7 +172,6 @@ limits:   # size caps that keep LLM prompts short
   max_tool_results_per_section: 15
   max_text_per_result: 300
   max_summary_chars_for_sections: 800
-  max_evidence_chars_for_final_report: 10000
 
 reporting:
   retry:
@@ -209,7 +208,6 @@ rag_vectorstores:
 rag_retrieval:
   top_k: 4
   score_threshold: 0.3
-  max_chars_per_chunk: 500
 
 rag_sources:
   local_pdfs:

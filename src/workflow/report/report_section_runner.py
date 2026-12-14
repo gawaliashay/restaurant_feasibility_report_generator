@@ -12,7 +12,7 @@ from src.workflow.research.evidence_processor import EvidenceProcessor
 from src.configuration.config_loader import config_loader
 from src.configuration.prompts_loader import prompts_loader
 from src.graph_states.workflow_states import WorkflowState
-from src.logging_exception.logging.logger import logger
+from src.logging_exception.logger import logger
 
 _INPUT_KEYS = (
     "restaurant_concept", "investment", "target_demographic",
@@ -117,7 +117,7 @@ class ReportSectionRunner:
             evidence = [item for item in evidence if item.get("tool") != "google_local"]
         evidence = self._mix_tools(evidence, limits.get("max_tool_results_per_section", 10))
         sources = EvidenceProcessor.collect_sources(evidence)
-        return self._format_evidence(evidence, limits), sources
+        return self._format_evidence(evidence), sources
 
     @staticmethod
     def _mix_tools(evidence: list[dict[str, Any]], max_items: int) -> list[dict[str, Any]]:
@@ -179,15 +179,11 @@ class ReportSectionRunner:
                 return result[: pos + (1 if sep == ". " else 0)] + ("..." if sep == " " else "")
         return result
 
-    def _format_evidence(self, evidence: list, limits: dict) -> str:
+    def _format_evidence(self, evidence: list) -> str:
         if not evidence:
             return "No evidence available."
 
-        max_text = limits.get("max_text_per_result", 300)
-        max_total = limits.get("max_evidence_chars_for_final_report", 6000)
         lines: list[str] = []
-        total = 0
-
         for item in evidence:
             source = item.get("source") or item.get("tool", "Unknown")
             title = item.get("title", "")
@@ -198,20 +194,13 @@ class ReportSectionRunner:
             if title:
                 block.append(f"    Title: {title}")
             if content:
-                block.append(f"    {content[:max_text]}")
+                block.append(f"    {content}")
             if extra:
                 extra_text = " | ".join(f"{k}: {v}" for k, v in extra.items() if v)
                 if extra_text:
                     block.append(f"    {extra_text}")
             block.append("")
-
-            block_text = "\n".join(block)
-            if total + len(block_text) > max_total:
-                if max_total - total > 50:
-                    lines.append(block_text[: max_total - total])
-                break
-            lines.append(block_text)
-            total += len(block_text)
+            lines.append("\n".join(block))
 
         return "\n".join(lines)
 

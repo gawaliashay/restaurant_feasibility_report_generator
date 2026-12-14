@@ -5,7 +5,7 @@
 from typing import Any
 
 from src.tools.registry import TOOLS
-from src.logging_exception.logging.logger import logger
+from src.logging_exception.logger import logger
 
 
 def run_tool(tool_name: str, params: dict[str, Any]) -> dict[str, Any]:

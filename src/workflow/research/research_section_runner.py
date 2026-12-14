@@ -9,8 +9,8 @@ from src.workflow.research.evidence_processor import EvidenceProcessor
 from src.tools.executor import run_tool
 from src.configuration.config_loader import config_loader
 from src.graph_states.workflow_states import WorkflowState
-from src.logging_exception.exception.custom_exception import CustomException
-from src.logging_exception.logging.logger import logger
+from src.logging_exception.custom_exception import CustomException
+from src.logging_exception.logger import logger
 
 
 class ResearchSectionRunner:

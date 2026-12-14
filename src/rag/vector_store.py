@@ -1,4 +1,4 @@
-# src\rag\vector_store\vector_store.py
+# src/rag/vector_store.py
 
 """
 Reusable Qdrant Vector Store.
@@ -20,7 +20,7 @@ from qdrant_client.models import Distance, VectorParams
 
 from src.common.model_loader import model_loader
 from src.configuration.config_loader import config_loader
-from src.logging_exception.logging.logger import logger
+from src.logging_exception.logger import logger
 
 
 class VectorStore:
