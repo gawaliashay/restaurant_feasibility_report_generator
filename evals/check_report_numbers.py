@@ -115,15 +115,16 @@ TABLE_COLUMNS = [
 
 def check_competitor_table(section: str, places: list[dict[str, Any]]) -> dict[str, Any]:
     """Compare each competitor table cell with the google_local evidence."""
-    counts = {"correct": 0, "wrong": 0, "left_blank": 0, "rule_breaks": 0}
+    counts = {"rows": 0, "correct": 0, "wrong": 0, "left_blank": 0, "rule_breaks": 0}
     notes: list[str] = []
 
     for row in read_table(section):
         name = row.get("Name", "")
+        counts["rows"] += 1
         place = find_place(name, places)
         if place is None:
             counts["wrong"] += 1
-            notes.append(f"{name}: not found in google_local evidence")
+            notes.append(f"{name}: this restaurant is not in the Google data at all")
             continue
 
         extra = place.get("extra", {})
@@ -134,16 +135,16 @@ def check_competitor_table(section: str, places: list[dict[str, Any]]) -> dict[s
             if not shown:
                 if actual:
                     counts["left_blank"] += 1
-                    notes.append(f"{name}: {column} left blank, evidence has {actual}")
+                    notes.append(f"{name}: {column} is empty, but Google says {actual}")
             elif actual is None or not same(shown, actual):
                 counts["wrong"] += 1
-                notes.append(f"{name}: {column} shown as {shown}, evidence has {actual}")
+                notes.append(f"{name}: {column} - table says {shown}, Google says {actual or 'nothing (no data)'}")
             else:
                 counts["correct"] += 1
 
         if (extra.get("reviews") or 0) < MIN_REVIEWS:
             counts["rule_breaks"] += 1
-            notes.append(f"{name}: only {extra.get('reviews')} reviews, table needs {MIN_REVIEWS}+")
+            notes.append(f"{name}: only {extra.get('reviews')} Google reviews - should not be in the table (needs {MIN_REVIEWS}+)")
 
     return {**counts, "notes": notes}
 
@@ -192,19 +193,39 @@ def main(args: list[str]) -> None:
     table = check_competitor_table(get_section(report, "Competitive Analysis"), places)
     grounding = check_grounding(report, evidence)
 
-    print(f"Report:   {report_path}")
-    print(f"Evidence: {evidence_path}\n")
-    print("1. Competitor table vs google_local evidence")
-    print(f"   Correct: {table['correct']}/{table['correct'] + table['wrong']}   "
-          f"Wrong: {table['wrong']}   Left blank: {table['left_blank']}   "
-          f"Rule breaks: {table['rule_breaks']}")
-    for note in table["notes"]:
-        print(f"   - {note}")
+    print("REPORT CHECK (no AI used - plain comparison with the saved data)")
+    print(f"Report checked:      {report_path}")
+    print(f"Data it was made from: {evidence_path}")
 
-    print("\n2. Numbers not found in the section's own evidence")
+    cells = table["correct"] + table["wrong"] + table["left_blank"]
+    print("\nCHECK 1 - Is the competitor table correct?")
+    print("  Every cell (type, rating, reviews, price, services) is compared with the Google data.")
+    print(f"  Restaurants in the table:          {table['rows']}")
+    print(f"  Cells that match Google:           {table['correct']} of {cells}")
+    print(f"  Cells with a different value:      {table['wrong']}")
+    print(f"  Cells left empty (Google had it):  {table['left_blank']}")
+    print(f"  Restaurants under {MIN_REVIEWS} reviews:      {table['rule_breaks']}  (too small to count as a competitor)")
+    for note in table["notes"]:
+        print(f"    - {note}")
+    problems = table["wrong"] + table["left_blank"] + table["rule_breaks"]
+    if not table["rows"]:
+        print("  RESULT: NO TABLE FOUND in the Competitive Analysis section.")
+    elif problems:
+        print(f"  RESULT: {problems} PROBLEM(S) FOUND - see the list above.")
+    else:
+        print("  RESULT: PASS - every cell matches the Google data.")
+
+    flagged = sum(len(missing) for missing in grounding.values())
+    print("\nCHECK 2 - Did the AI write numbers that are not in its data?")
+    print("  The AI should only use numbers from the data it was given. A number that is")
+    print("  not in that data may be made up - or just rounded (e.g. 'over 9,000' for 9,293).")
     for heading, missing in grounding.items():
-        print(f"   {heading}: {', '.join(missing) if missing else 'none'}")
-    print(f"   Total: {sum(len(missing) for missing in grounding.values())}")
+        status = "OK" if not missing else "check by hand: " + ", ".join(missing)
+        print(f"  {heading + ':':26} {status}")
+    if flagged:
+        print(f"  RESULT: {flagged} NUMBER(S) TO CHECK - find them in the report and compare with the data.")
+    else:
+        print("  RESULT: PASS - every number the AI wrote is in its data.")
 
 
 if __name__ == "__main__":
