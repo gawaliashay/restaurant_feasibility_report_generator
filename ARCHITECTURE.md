@@ -154,6 +154,9 @@ Each `TOOLS` entry is wrapped with LangSmith `traceable(run_type="tool")`.
 
 
 Failed calls go on section `errors`. Remaining successes still pass through `EvidenceProcessor`.
+If a section ends with **no evidence** (for example, every tool failed), its status is `failed` ("No evidence collected").
+The report step then skips that section without calling the LLM ("No research evidence"); risk and strategy are skipped
+the same way if no evidence section succeeded ("No section reports"). No evidence, no generated text.
 
 ---
 

@@ -123,6 +123,8 @@ The competitor table is **built in code** (`competitor_table.py`) from Google Lo
 
 SerpAPI calls are retried once on a timeout or dropped connection; other errors fail straight away. Each tool call is traced in LangSmith (when enabled), so per-tool speed and failures are visible there.
 
+A section with no evidence (for example, every search failed) is marked failed and left out of the report. The LLM is never asked to write it from general knowledge.
+
 Compliance ingest (`python -m src.rag.run_ingestion_pipeline`) loads `rag_sources`: local PDFs, websites, and PDFs fetched by URL. At runtime the RAG tool **retrieves** only (`top_k`, score threshold). Execution path: [ARCHITECTURE.md](ARCHITECTURE.md#tool-pipeline) and [RAG pipeline](ARCHITECTURE.md#rag-pipeline).
 
 ---
