@@ -36,6 +36,10 @@ class ReportSectionRunner:
             return ReportSectionResult(section=section_name, status="skipped").model_dump()
         if not section.get("prompt"):
             return ReportSectionResult(section=section_name, status="failed", error="No prompt").model_dump()
+        research_section = section.get("research_section")
+        evidence = state.get("research_results", {}).get(research_section, {}).get("evidence", [])
+        if research_section and not evidence:  # nothing to ground the section in: don't let the LLM guess
+            return ReportSectionResult(section=section_name, status="failed", error="No research evidence").model_dump()
 
         competitor_table = self._competitor_table(section, state)
         prompt, sources = self._build_prompt(section, state, competitor_table)

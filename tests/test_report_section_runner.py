@@ -92,6 +92,34 @@ class TestReportSectionRunner:
         assert result["status"] == "failed"
         assert "No prompt" in result["error"]
 
+    @patch("src.workflow.report.report_section_runner.config_loader")
+    def test_run_section_without_evidence_skips_llm(self, mock_config):
+        """A section whose research has no evidence fails without calling the LLM."""
+        mock_config.get.return_value = {
+            "test_section": {"prompt": "market_report_prompt", "research_section": "market_analysis"}
+        }
+        runner = ReportSectionRunner()
+        runner.llm = MagicMock()
+        state: WorkflowState = {
+            "restaurant_concept": "Test",
+            "investment": "₹500,000",
+            "target_demographic": "Professionals",
+            "special_note": "",
+            "society": "",
+            "local_area": "",
+            "city": "",
+            "state": "",
+            "country": "",
+            "pincode": "",
+            "research_results": {"market_analysis": {"status": "failed", "evidence": []}},
+            "section_reports": {},
+            "errors": [],
+        }
+        result = runner.run("test_section", state)
+        assert result["status"] == "failed"
+        assert result["error"] == "No research evidence"
+        runner.llm.invoke.assert_not_called()
+
 
     @patch("src.workflow.report.report_section_runner.prompts_loader")
     @patch("src.workflow.report.report_section_runner.config_loader")
