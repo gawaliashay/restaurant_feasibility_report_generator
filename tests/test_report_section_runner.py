@@ -279,7 +279,8 @@ class TestCompetitorTable:
         result = runner.run("competitive_report", _competitive_state([SAANDAN]))
 
         assert result["status"] == "success"
-        assert result["report"].startswith("## Competitor Table\n| Name | Type | Rating |")
+        assert result["report"].startswith("## Competitor Table\nEstablished competitors")
+        assert "| Name | Type | Rating |" in result["report"]
         assert "| Saandan | Restaurant | 4.0 | 1,770 |" in result["report"]
         assert result["report"].endswith("## Competitor Landscape\nOne strong rival.")
         assert "| Saandan |" in runner.llm.invoke.call_args.args[0]  # LLM sees the same table

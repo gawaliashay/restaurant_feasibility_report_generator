@@ -24,6 +24,8 @@ def build_competitor_table(evidence: list[dict[str, Any]]) -> str:
         return ""
 
     lines = [
+        f"Established competitors ({MIN_REVIEWS}+ Google reviews, complete listings): "
+        f"{min(len(complete), MAX_ROWS)}, most reviewed first.",
         "| Name | Type | Rating | Google reviews | Price | Services |",
         "|---|---|---|---|---|---|",
     ]
