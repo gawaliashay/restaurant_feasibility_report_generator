@@ -455,3 +455,4 @@ release/
 # OLD RUN OUTPUTS
 # =====================================
 artifacts/
+.deepeval/

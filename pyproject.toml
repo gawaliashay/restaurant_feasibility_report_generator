@@ -45,3 +45,8 @@ dependencies = [
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[dependency-groups]
+dev = [
+    "deepeval>=4.3.7",
+]
