@@ -70,7 +70,8 @@ class ResearchSectionRunner:
 
             return ResearchSectionResult.model_validate({
                 "section": section_name,
-                "status": "success",
+                "status": "success" if evidence else "failed",
+                "error": None if evidence else "No evidence collected",
                 "evidence": evidence,
                 "sources": self.evidence_processor.collect_sources(evidence),
                 "errors": errors,

@@ -144,8 +144,9 @@ class TestResearchSectionRunner:
             "errors": [],
         }
         result = runner.run("test_section", state)
-        # Should still succeed with empty evidence if tool fails
-        assert result["status"] == "success"
+        # No evidence collected: the section fails, and the tool error is still recorded
+        assert result["status"] == "failed"
+        assert result["error"] == "No evidence collected"
         assert result["evidence"] == []
         assert result["errors"]
         assert result["errors"][0]["tool"] == "test_tool"
