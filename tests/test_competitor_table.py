@@ -32,7 +32,8 @@ def test_rows_are_established_places_most_reviewed_first():
     ]
 
     rows = _rows(build_competitor_table(evidence))
-    assert build_competitor_table(evidence).startswith("Established competitors (20+ Google reviews, complete listings): 2,")
+    assert build_competitor_table(evidence).startswith(
+        "Established competitors (20+ Google reviews, complete listings): 2, most reviewed first. Prices: ₹400 to ₹600.")
 
     assert rows == [
         "| Saandan | Restaurant | 4.2 | 1,770 | ₹400–600 | dine-in, takeout |",

@@ -63,8 +63,8 @@ class TestEvidenceProcessor:
         ]
         result = processor.process("google_trends", "momo", results)
         assert len(result) == 1
-        assert "momo: 88" in result[0]["content"]
-        assert "dumplings: 45" in result[0]["content"]
+        assert "momo: search interest 88/100" in result[0]["content"]
+        assert "dumplings: search interest 45/100" in result[0]["content"]
 
     def test_process_google_trends_single_query(self):
         processor = EvidenceProcessor()

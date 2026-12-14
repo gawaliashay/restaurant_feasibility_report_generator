@@ -29,7 +29,6 @@ reporting:
 
     Concept: {restaurant_concept}
     Location: {local_area}, {city}, {state}
-    Owner intent (not a census fact): {target_demographic}
     Owner priority: {special_note}
 
     Insights:
@@ -64,10 +63,10 @@ reporting:
     {common_rules}
 
     Do not write a competitor table or repeat its rows. Use its names and numbers exactly as shown.
-    Name only competitors that are in the table; use the count stated above the table.
+    Name only competitors that are in the table; use the count and price range stated above the table.
 
     ## Competitor Landscape
-    Short prose: how many competitors the table shows, price spread, common services, standouts.
+    Short prose: how many competitors the table shows, their price range, common services, standouts.
     Mention owner-priority services (e.g. bar) only if the table/Insights show them.
 
     ## Pricing and Services
@@ -102,7 +101,7 @@ reporting:
     Then bullets: 4–6 owner site-visit checks from the evidence (not city engineering).
 
   customer_demographics_prompt: |
-    Who lives here. Do not treat "{target_demographic}" as measured unless Insights agree.
+    Who lives here, from Insights only.
 
     Location: {local_area}, {city}, {state}
     Owner priority: {special_note}
@@ -208,6 +207,7 @@ reporting:
     Concept: {restaurant_concept}
     Location: {local_area}, {city}
     Investment: {investment}
+    Owner's target customers (the owner's plan, not data): {target_demographic}
     Owner priority: {special_note}
 
     Section reports:

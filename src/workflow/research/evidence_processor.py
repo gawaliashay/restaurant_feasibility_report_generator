@@ -176,7 +176,7 @@ class EvidenceProcessor:
                 query = v.get("query")
                 value = v.get("value")
                 if query and value:
-                    parts.append(f"{query}: {value}")
+                    parts.append(f"{query}: search interest {value}/100")  # Google Trends score, not a count
             if parts:
                 return " | ".join(parts)
 

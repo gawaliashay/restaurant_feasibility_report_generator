@@ -8,6 +8,7 @@ got them wrong. Here every cell is copied straight from the evidence, so the
 facts are always the real ones; the LLM only writes the commentary around it.
 """
 
+import re
 from typing import Any
 
 MIN_REVIEWS = 20  # fewer reviews: too new or too small to count as an established competitor
@@ -23,13 +24,14 @@ def build_competitor_table(evidence: list[dict[str, Any]]) -> str:
     if not complete:
         return ""
 
+    rows = complete[:MAX_ROWS]
     lines = [
         f"Established competitors ({MIN_REVIEWS}+ Google reviews, complete listings): "
-        f"{min(len(complete), MAX_ROWS)}, most reviewed first.",
+        f"{len(rows)}, most reviewed first. Prices: {_price_range(rows)}.",
         "| Name | Type | Rating | Google reviews | Price | Services |",
         "|---|---|---|---|---|---|",
     ]
-    for place in complete[:MAX_ROWS]:
+    for place in rows:
         extra = place["extra"]
         cells = [
             place["title"], extra["type"], extra["rating"],
@@ -70,6 +72,13 @@ def _reviews(item: dict[str, Any]) -> int:
 
 def _is_complete(place: dict[str, Any]) -> bool:
     return all(place["extra"].get(field) for field in REQUIRED_FIELDS)
+
+
+def _price_range(places: list[dict[str, Any]]) -> str:
+    """Lowest to highest price in the table, e.g. '₹200 to ₹1,600'."""
+    prices = [int(number.replace(",", ""))
+              for place in places for number in re.findall(r"\d[\d,]*", str(place["extra"]["price"]))]
+    return f"₹{min(prices):,} to ₹{max(prices):,}"
 
 
 def _cell(value: Any) -> str:
