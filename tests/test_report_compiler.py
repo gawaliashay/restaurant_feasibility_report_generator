@@ -197,3 +197,10 @@ class TestReportCompiler:
         text = "This is a very long first sentence that is longer than 20 characters. This is the second sentence."
         result = compiler._first_paragraph(text)
         assert result == "This is a very long first sentence that is longer than 20 characters."
+
+    def test_verdict_found_whatever_punctuation_follows(self):
+        """GO / NO GO verdicts are found when followed by '.', ':' or '—'."""
+        compiler = ReportCompiler()
+        assert compiler._verdict("GO. Strong demand.") == "GO. Strong demand."
+        assert compiler._verdict("NO GO: weak demand") == "NO GO: weak demand"
+        assert compiler._verdict("Going forward, expand.") == ""
