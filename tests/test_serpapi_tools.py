@@ -94,15 +94,28 @@ class TestGoogleLocal:
 
 
 class TestGoogleTrends:
-    def test_returns_timeline_for_india(self, config, get):
-        timeline = [{"date": "Jan 2026", "values": [{"extracted_value": 54}]}]
+    def test_summarises_whole_period_per_term_for_india(self, config, get):
+        scores = {"Jan": (40, 5), "Feb": (60, 7), "Mar": (80, 9), "Apr": (100, 11)}
+        timeline = [
+            {"date": month, "values": [
+                {"query": "restaurants in pune", "extracted_value": pune},
+                {"query": "kothrud restaurant", "extracted_value": kothrud},
+            ]}
+            for month, (pune, kothrud) in scores.items()
+        ]
         get.return_value = _response({"interest_over_time": {"timeline_data": timeline}})
 
         result = google_trends("restaurants in pune,kothrud restaurant")
 
         assert result["status"] == "success"
-        assert result["data"] == timeline
         assert get.call_args.kwargs["params"]["geo"] == "IN"
+        pune, kothrud = result["data"]
+        assert pune["query"] == "restaurants in pune"
+        assert "Jan to Apr" in pune["content"]
+        assert "average 70, lowest 40, highest 100" in pune["content"]
+        assert "First half averaged 50, second half 90" in pune["content"]
+        assert "not a count" in pune["content"]
+        assert "average 8, lowest 5, highest 11" in kothrud["content"]
 
     def test_unknown_response_shape_returns_no_rows(self, config, get):
         get.return_value = _response({"search_metadata": {}})

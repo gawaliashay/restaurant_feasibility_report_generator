@@ -118,7 +118,7 @@ The competitor table is **built in code** (`competitor_table.py`) from Google Lo
 | --------------- | ------------------------ | --------------------------------------------- |
 | `tavily_search` | Tavily                   | Market, location, and demographic web results |
 | `google_local`  | SerpAPI                  | Competitors and nearby anchors                |
-| `google_trends` | SerpAPI                  | Interest over time (India)                    |
+| `google_trends` | SerpAPI                  | Search interest summary per term (India)      |
 | `rag`           | Qdrant retrieve          | Licenses, hours, penalties                    |
 
 SerpAPI calls are retried once on a timeout or dropped connection; other errors fail straight away. Each tool call is traced in LangSmith (when enabled), so per-tool speed and failures are visible there.
