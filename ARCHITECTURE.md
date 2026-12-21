@@ -78,7 +78,7 @@ Each node:
 **Graph:** `src/workflow/report/report_workflow.py`  
 **Node:** `src/workflow/report/report_section_runner.py`
 
-Edges from `report.sections.*.dependencies`.
+Edges from `report.sections.*.dependencies`. A section waits for all of its enabled dependencies; disabled ones are ignored. Strategy also lists the five evidence sections, because it reads them (the diagram shows only the direct path through risk).
 
 ```mermaid
 flowchart TB
@@ -150,6 +150,7 @@ flowchart TD
 
 Both SerpAPI tools use `serpapi.serpapi_request` (settings, request, errors; the API key is hidden in error messages).
 It retries once on `Timeout` / `ConnectionError` only; HTTP and other errors fail immediately.
+For Tavily, an error is `failed`; a search that finds nothing is `success` with no data.
 Each `TOOLS` entry is wrapped with LangSmith `traceable(run_type="tool")`.
 
 

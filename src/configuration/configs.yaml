@@ -153,6 +153,11 @@ report:
       prompt: strategic_recommendations_prompt
       research_section: null
       dependencies:
+        - market_report
+        - competitive_report
+        - location_report
+        - demographics_report
+        - compliance_report
         - risk_assessment
 
 defaults:

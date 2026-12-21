@@ -118,3 +118,24 @@ class TestReportWorkflow:
         # Should not raise exception
         assert "section1" in result["section_reports"]
         assert result["section_reports"]["section1"]["status"] == "failed"
+
+    @pytest.mark.parametrize("disabled", ["market", "risk"])
+    @patch("src.workflow.report.report_workflow.ReportSectionRunner")
+    @patch("src.workflow.report.report_workflow.config_loader")
+    def test_disabled_dependency_is_ignored(self, mock_config, mock_runner, disabled):
+        """The other sections still run, once each, and strategy still runs last."""
+        sections = {
+            "market": {"dependencies": []},
+            "location": {"dependencies": []},
+            "risk": {"dependencies": ["market", "location"]},
+            "strategy": {"dependencies": ["market", "location", "risk"]},
+        }
+        sections[disabled]["enabled"] = False
+        mock_config.get.return_value = sections
+        order = []
+        mock_runner.return_value.run.side_effect = lambda name, state: order.append(name) or {"status": "success"}
+
+        ReportWorkflow().run({"section_reports": {}, "errors": []})
+
+        assert sorted(order) == sorted(name for name in sections if name != disabled)
+        assert order[-1] == "strategy"

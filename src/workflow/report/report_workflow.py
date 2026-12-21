@@ -25,17 +25,15 @@ class ReportWorkflow:
         for name in enabled:
             graph.add_node(name, self._create_node(name))
 
-        for name in enabled:
-            if not sections[name].get("dependencies", []):
-                graph.add_edge(START, name)
-
-        for name in enabled:
-            for dep in sections[name].get("dependencies", []):
-                graph.add_edge(dep, name)
-
-        has_dependents = {
-            dep for name in enabled for dep in sections[name].get("dependencies", [])
+        # A disabled section has no node, so nothing should wait for it.
+        dependencies = {
+            name: [dep for dep in sections[name].get("dependencies", []) if sections.get(dep, {}).get("enabled", True)]
+            for name in enabled
         }
+        for name in enabled:
+            graph.add_edge(dependencies[name] or START, name)  # a list means: wait for all of them
+
+        has_dependents = {dep for deps in dependencies.values() for dep in deps}
         for name in enabled:
             if name not in has_dependents:
                 graph.add_edge(name, END)
