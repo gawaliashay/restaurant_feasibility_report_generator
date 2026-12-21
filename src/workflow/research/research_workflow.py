@@ -35,9 +35,6 @@ class ResearchWorkflow:
         def run_section(state: WorkflowState) -> dict[str, Any]:
             logger.info("Running research section", section=section_name)
             result = self.runner.run(section_name=section_name, state=state)
-            return {
-                "research_results": {section_name: result},
-                "errors": result.get("errors", []),
-            }
+            return {"research_results": {section_name: result}}
 
         return run_section

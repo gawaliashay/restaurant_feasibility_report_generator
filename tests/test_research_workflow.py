@@ -37,7 +37,7 @@ class TestResearchWorkflow:
         mock_runner.return_value = mock_runner_instance
 
         workflow = ResearchWorkflow()
-        state = {"research_results": {}, "errors": []}
+        state = {"research_results": {}}
         result = workflow.run(state)
         assert result is not None
         assert "research_results" in result
@@ -60,7 +60,7 @@ class TestResearchWorkflow:
         mock_runner.return_value = mock_runner_instance
 
         workflow = ResearchWorkflow()
-        state = {"research_results": {}, "errors": []}
+        state = {"research_results": {}}
         result = workflow.run(state)
         assert result is not None
 
@@ -83,7 +83,7 @@ class TestResearchWorkflow:
         mock_runner.return_value = mock_runner_instance
 
         workflow = ResearchWorkflow()
-        state = {"research_results": {}, "errors": []}
+        state = {"research_results": {}}
         result = workflow.run(state)
         assert "section1" in result["research_results"]
         assert result["research_results"]["section1"]["status"] == "failed"
@@ -106,7 +106,7 @@ class TestResearchWorkflow:
             # Return empty sections dict
             mock_config.get.return_value = {}
             workflow = ResearchWorkflow()
-            state = {"research_results": {}, "errors": []}
+            state = {"research_results": {}}
             
             # With no sections, workflow should return empty results
             try:

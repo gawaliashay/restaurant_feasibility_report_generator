@@ -37,7 +37,7 @@ class TestReportWorkflow:
         mock_runner.return_value = mock_runner_instance
 
         workflow = ReportWorkflow()
-        state = {"section_reports": {}, "errors": []}
+        state = {"section_reports": {}}
         result = workflow.run(state)
         assert result is not None
 
@@ -67,7 +67,7 @@ class TestReportWorkflow:
         mock_runner.return_value = mock_runner_instance
 
         workflow = ReportWorkflow()
-        state = {"section_reports": {}, "errors": []}
+        state = {"section_reports": {}}
         result = workflow.run(state)
         assert result is not None
 
@@ -90,7 +90,7 @@ class TestReportWorkflow:
         mock_runner.return_value = mock_runner_instance
 
         workflow = ReportWorkflow()
-        state = {"section_reports": {}, "errors": []}
+        state = {"section_reports": {}}
         result = workflow.run(state)
         assert result is not None
 
@@ -113,7 +113,7 @@ class TestReportWorkflow:
         mock_runner.return_value = mock_runner_instance
 
         workflow = ReportWorkflow()
-        state = {"section_reports": {}, "errors": []}
+        state = {"section_reports": {}}
         result = workflow.run(state)
         # Should not raise exception
         assert "section1" in result["section_reports"]
@@ -135,7 +135,7 @@ class TestReportWorkflow:
         order = []
         mock_runner.return_value.run.side_effect = lambda name, state: order.append(name) or {"status": "success"}
 
-        ReportWorkflow().run({"section_reports": {}, "errors": []})
+        ReportWorkflow().run({"section_reports": {}})
 
         assert sorted(order) == sorted(name for name in sections if name != disabled)
         assert order[-1] == "strategy"

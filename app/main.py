@@ -30,11 +30,9 @@ class ResearchRequest(BaseModel):
     investment: str
     target_demographic: str
     special_note: str = ""
-    society: str = ""
     local_area: str
     city: str
     state: str
-    pincode: str
     country: str = "India"
 
 class ResearchResponse(BaseModel):
@@ -161,7 +159,6 @@ def execute_research(report_id: str, request: ResearchRequest):
         state = request.model_dump()  # request fields have the same names as the state's business inputs
         state["research_results"] = {}
         state["section_reports"] = {}
-        state["errors"] = []
 
         set_stage(report_id, "30%", "Conducting market research")
         state = ResearchWorkflow().run(state)

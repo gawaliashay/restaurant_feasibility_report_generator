@@ -12,7 +12,7 @@ from langchain_text_splitters import RecursiveCharacterTextSplitter
 from src.configuration.config_loader import config_loader
 from src.logging_exception.logger import logger
 from src.rag.model_schema import DocumentChunk
-from src.rag.parser import UniversalDocumentParser
+from src.rag.parser import DocumentParser
 from src.rag.vector_store import get_vector_store
 
 # Some sites (e.g. fssai.gov.in) reject the default "python-requests" User-Agent.
@@ -26,22 +26,20 @@ class IngestionPipeline:
 
     def __init__(self):
         splitting = config_loader.get("rag_splitting", {})
-        strategy_name = splitting.get("default_strategy", "recursive_character")
-        strategy = splitting.get(strategy_name, {})
 
-        self.parser = UniversalDocumentParser()
+        self.parser = DocumentParser()
         self.vector_store = get_vector_store()
 
         self.chunker = RecursiveCharacterTextSplitter(
-            chunk_size=strategy.get("chunk_size", 512),
-            chunk_overlap=strategy.get("chunk_overlap", 50),
-            separators=strategy.get("separators", ["\n\n", "\n", ". ", " ", ""]),
+            chunk_size=splitting.get("chunk_size", 512),
+            chunk_overlap=splitting.get("chunk_overlap", 50),
+            separators=splitting.get("separators", ["\n\n", "\n", ". ", " ", ""]),
         )
 
         logger.info("IngestionPipeline initialized")
 
     def ingest_files(self, file_paths: List[Path]) -> Dict[str, Any]:
-        """Ingest local files (PDF, DOCX, TXT, etc)."""
+        """Ingest local PDF files."""
         total_chunks = 0
         results = []
 

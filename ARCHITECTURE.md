@@ -31,7 +31,7 @@ Stage checkers (same graphs, stop after one stage):
 Tools are not a separate runner. Research nodes call `run_tool` (tool pipeline below). RAG ingest: `python -m src.rag.run_ingestion_pipeline` (offline). Retrieve is the `rag` tool inside research, not a separate graph.
 
 Shared state: `src/graph_states/workflow_states.py`.  
-Research merges `research_results` with `operator.or_` and `errors` with `operator.add`.  
+Research merges `research_results` with `operator.or_`.  
 Report merges `section_reports` with `operator.or_`.
 
 ---
@@ -67,7 +67,7 @@ Each node:
 2. Calls `run_tool` (tool pipeline below).
 3. Normalizes with `EvidenceProcessor` into `EvidenceItem` dicts.
 4. Dedupes, then interleaves by search query (searches take turns, best score first) so the `limits` character cap cannot drop a whole search.
-5. Returns `{ research_results: { section_name: result }, errors: [...] }`.
+5. Returns `{ research_results: { section_name: result } }`. Failed searches are in the result's `errors`.
 
 ---
 
@@ -122,7 +122,7 @@ Chat LLM via `model_loader` (`defaults.analysis_llm`). Output: `ReportSectionRes
 
 **Files:** `src/tools/executor.py`, `src/tools/registry.py`
 
-Every research node calls `run_tool(name, params)`. YAML may only name keys in `TOOLS`.
+Every research node calls `run_tool(name, params)`. YAML may only name keys in `TOOLS`. A tool returns its results or raises an error; only `run_tool` builds the standard answer.
 
 ```mermaid
 flowchart TD
@@ -133,9 +133,9 @@ flowchart TD
     C -->|yes| D{google_local?}
     D -->|yes, no location| F
     D -->|no, or location set| E[call tool function]
-    E --> G{status success?}
-    G -->|no / exception| F
-    G -->|yes| H["{ tool, status, data, error }"]
+    E --> G{raised an error?}
+    G -->|yes| F
+    G -->|no| H["{ tool, status, data, error }"]
 ```
 
 
@@ -237,7 +237,6 @@ Defaults match repo layout: `processed_evidence/`, `reports/`. Change `.env` onl
 | `research_results`    | `operator.or_` | Evidence per research section             |
 | `section_reports`     | `operator.or_` | Markdown per report section (incl. risk/strategy) |
 | `export_paths`        | —              | API download paths after export           |
-| `errors`              | `operator.add` | Tool failures                             |
 
 
 Pydantic: `src/common/schemas.py`. Nodes `model_validate` then `model_dump()` into the TypedDict.

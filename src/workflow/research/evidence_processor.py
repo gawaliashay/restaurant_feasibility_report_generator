@@ -23,7 +23,7 @@ URL_FIELDS = ["url", "link", "website"]
 SOURCE_FIELDS = ["source", "source_name", "type", "category"]
 EXTRA_FIELDS = [
     "rating", "reviews", "price", "type", "service_options", "address", "score",
-    "document_name", "date", "value", "chunk_index",
+    "document_name", "chunk_index",
 ]
 
 
@@ -186,9 +186,6 @@ class EvidenceProcessor:
         """Extract a title from the raw result."""
         if item.get("query"):
             return str(item["query"])
-
-        if item.get("date"):
-            return str(item["date"])
 
         for field in TITLE_FIELDS:
             value = item.get(field)

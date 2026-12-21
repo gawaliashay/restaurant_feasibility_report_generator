@@ -67,14 +67,14 @@ class TestEvidenceProcessor:
             {
                 "title": "Test",
                 "content": "Content",
-                "metadata": {"document_name": "Test Document", "date": "2024-01-01"},
+                "metadata": {"document_name": "Test Document", "chunk_index": 3},
             }
         ]
         result = processor.process("test_tool", "test_query", results)
         assert len(result) == 1
         assert result[0]["source"] == "Test Document"
         extra = result[0]["extra"]
-        assert extra.get("date") == "2024-01-01"
+        assert extra.get("chunk_index") == 3
 
     def test_process_truncates_content(self):
         """Test content is truncated to max_text_per_result."""

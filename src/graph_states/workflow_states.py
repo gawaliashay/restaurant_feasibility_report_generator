@@ -17,12 +17,10 @@ class WorkflowState(TypedDict, total=False):
     special_note: str
 
     # Location
-    society: str
     local_area: str
     city: str
     state: str
     country: str
-    pincode: str
 
     # Research Evidence
     research_results: Annotated[dict[str, Any], operator.or_]
@@ -32,6 +30,3 @@ class WorkflowState(TypedDict, total=False):
 
     # Export Paths
     export_paths: dict[str, Any]
-
-    # Runtime
-    errors: Annotated[list[dict[str, Any]], operator.add]

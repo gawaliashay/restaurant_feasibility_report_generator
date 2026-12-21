@@ -30,15 +30,12 @@ class TestReportSectionRunner:
             "investment": "₹500,000",
             "target_demographic": "Professionals",
             "special_note": "",
-            "society": "",
             "local_area": "",
             "city": "",
             "state": "",
             "country": "",
-            "pincode": "",
             "research_results": {},
             "section_reports": {},
-            "errors": [],
         }
         result = runner.run("unknown_section", state)
         assert result["status"] == "failed"
@@ -55,15 +52,12 @@ class TestReportSectionRunner:
             "investment": "₹500,000",
             "target_demographic": "Professionals",
             "special_note": "",
-            "society": "",
             "local_area": "",
             "city": "",
             "state": "",
             "country": "",
-            "pincode": "",
             "research_results": {},
             "section_reports": {},
-            "errors": [],
         }
         result = runner.run("test_section", state)
         assert result["status"] == "skipped"
@@ -78,15 +72,12 @@ class TestReportSectionRunner:
             "investment": "₹500,000",
             "target_demographic": "Professionals",
             "special_note": "",
-            "society": "",
             "local_area": "",
             "city": "",
             "state": "",
             "country": "",
-            "pincode": "",
             "research_results": {},
             "section_reports": {},
-            "errors": [],
         }
         result = runner.run("test_section", state)
         assert result["status"] == "failed"
@@ -105,15 +96,12 @@ class TestReportSectionRunner:
             "investment": "₹500,000",
             "target_demographic": "Professionals",
             "special_note": "",
-            "society": "",
             "local_area": "",
             "city": "",
             "state": "",
             "country": "",
-            "pincode": "",
             "research_results": {"market_analysis": {"status": "failed", "evidence": []}},
             "section_reports": {},
-            "errors": [],
         }
         result = runner.run("test_section", state)
         assert result["status"] == "failed"
@@ -125,7 +113,9 @@ class TestReportSectionRunner:
         """Risk/strategy fail without calling the LLM when no evidence section succeeded."""
         mock_config.get.return_value = {
             "market_report": {"prompt": "market_report_prompt", "research_section": "market_analysis"},
-            "risk_assessment": {"prompt": "risk_assessment_prompt", "research_section": None},
+            "risk_assessment": {
+                "prompt": "risk_assessment_prompt", "research_section": None, "dependencies": ["market_report"],
+            },
         }
         runner = ReportSectionRunner()
         runner.llm = MagicMock()
@@ -134,15 +124,12 @@ class TestReportSectionRunner:
             "investment": "₹500,000",
             "target_demographic": "Professionals",
             "special_note": "",
-            "society": "",
             "local_area": "",
             "city": "",
             "state": "",
             "country": "",
-            "pincode": "",
             "research_results": {},
             "section_reports": {"market_report": {"status": "failed", "error": "No research evidence"}},
-            "errors": [],
         }
         result = runner.run("risk_assessment", state)
         assert result["status"] == "failed"
@@ -171,19 +158,16 @@ class TestReportSectionRunner:
             "investment": "₹500,000",
             "target_demographic": "Professionals",
             "special_note": "",
-            "society": "",
             "local_area": "Test Area",
             "city": "Test City",
             "state": "Test State",
             "country": "Test Country",
-            "pincode": "",
             "research_results": {
                 "market_analysis": {
                     "evidence": [{"content": "Test evidence", "source": "Test"}]
                 }
             },
             "section_reports": {},
-            "errors": [],
         }
         prompt, sources = runner._build_prompt(
             {
@@ -213,12 +197,10 @@ class TestReportSectionRunner:
             "investment": "₹500,000",
             "target_demographic": "Professionals",
             "special_note": "",
-            "society": "",
             "local_area": "Test Area",
             "city": "Test City",
             "state": "Test State",
             "country": "Test Country",
-            "pincode": "",
             "research_results": {},
             "section_reports": {
                 "market_report": {
@@ -232,7 +214,6 @@ class TestReportSectionRunner:
                     "sources": ["b.com"],
                 },
             },
-            "errors": [],
         }
         prompt, sources = runner._build_prompt(
             {
@@ -291,10 +272,10 @@ class TestReportSectionRunner:
 def _competitive_state(evidence):
     return {
         "restaurant_concept": "multi cuisine restaurant", "investment": "", "target_demographic": "",
-        "special_note": "", "society": "", "local_area": "Kothrud", "city": "Pune",
-        "state": "Maharashtra", "country": "India", "pincode": "",
+        "special_note": "", "local_area": "Kothrud", "city": "Pune",
+        "state": "Maharashtra", "country": "India",
         "research_results": {"competitive_analysis": {"evidence": evidence}},
-        "section_reports": {}, "errors": [],
+        "section_reports": {},
     }
 
 

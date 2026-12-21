@@ -6,7 +6,7 @@ from app import main
 def test_api_job_saves_research_and_records_it_in_the_report():
     """An API run saves its research file and passes it to the report export, like the CLI."""
     request = main.ResearchRequest(restaurant_concept="cafe", investment="1", target_demographic="students",
-                                   local_area="kothrud", city="Pune", state="Maharashtra", pincode="411038")
+                                   local_area="kothrud", city="Pune", state="Maharashtra")
     main.research_jobs["job-1"] = {}
     with patch.object(main, "ResearchWorkflow") as research, patch.object(main, "ReportWorkflow") as report, \
          patch.object(main, "ReportCompiler"), \

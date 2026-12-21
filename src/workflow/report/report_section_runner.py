@@ -16,7 +16,7 @@ from src.logging_exception.logger import logger
 
 _INPUT_KEYS = (
     "restaurant_concept", "investment", "target_demographic",
-    "society", "local_area", "city", "state", "country", "pincode", "special_note",
+    "local_area", "city", "state", "country", "special_note",
 )
 
 
@@ -43,8 +43,7 @@ class ReportSectionRunner:
                 return ReportSectionResult(section=section_name, status="failed", error="No research evidence").model_dump()
         elif not any(
             state.get("section_reports", {}).get(name, {}).get("status") == "success"
-            for name, config in config_loader.get("report.sections", {}).items()
-            if config.get("research_section")
+            for name in section.get("dependencies", [])
         ):  # risk/strategy summarise the other sections: none succeeded, so nothing to summarise
             return ReportSectionResult(section=section_name, status="failed", error="No section reports").model_dump()
 

@@ -19,12 +19,10 @@ business_case:
   default:
     restaurant_concept: "multi cuisine restaurant"
     location:
-      society: "karishma society"
       local_area: "kothrud"
       city: "Pune"
       state: "Maharashtra"
       country: "India"
-      pincode: "411038"
     investment: "₹350,000"
     target_demographic: "Professionals 25-45, health-conscious"
     special_note: "Also give insights on seating capasity, dining, liquor, live music etc. if it is available."
@@ -183,16 +181,14 @@ reporting:
     backoff_seconds: 1.0
 
 rag_splitting:
-  default_strategy: recursive_character
-  recursive_character:
-    chunk_size: 1024
-    chunk_overlap: 100
-    separators:
-      - "\n\n"
-      - "\n"
-      - ". "
-      - " "
-      - ""
+  chunk_size: 1024
+  chunk_overlap: 100
+  separators:
+    - "\n\n"
+    - "\n"
+    - ". "
+    - " "
+    - ""
 
 rag_embeddings:
   default: openai
@@ -203,7 +199,6 @@ rag_embeddings:
     api_key: ${OPENAI_API_KEY}
 
 rag_vectorstores:
-  default: qdrant
   qdrant:
     url: ${QDRANT_URL}
     api_key: ${QDRANT_API_KEY}
@@ -216,13 +211,7 @@ rag_retrieval:
 rag_sources:
   local_pdfs:
     - path: "${DATA_PATH}/raw/base_docs/Legal_&_Regulatory_Handbook_for_Restaurants_and_Cafés.pdf"
-      title: "Legal & Regulatory Handbook for Restaurants and Cafés"
-      description: "Comprehensive compliance guide for restaurants in India"
   websites:
     - url: "https://www.indiafilings.com/learn/maharashtra-shops-and-establishment-act"
-      title: "Maharashtra Shops and Establishment Act"
-      description: "Regulations for shops and establishments in Maharashtra"
   online_pdfs:
     - url: "https://fssai.gov.in/docs/food-law/act-2006/Food_Safety_and_Standards_Act_2006.pdf"
-      title: "Food Safety and Standards Act, 2006"
-      description: "Primary food safety legislation for India"
