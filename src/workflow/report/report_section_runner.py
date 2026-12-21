@@ -100,7 +100,7 @@ class ReportSectionRunner:
         limits = config_loader.get("limits", {})
 
         if section.get("research_section") is None:
-            formatted_evidence, sources = self._cross_section_context(state, limits)
+            formatted_evidence, sources = self._cross_section_context(section, state)
         else:
             formatted_evidence, sources = self._evidence_context(
                 section["research_section"], state, limits,
@@ -131,24 +131,22 @@ class ReportSectionRunner:
         return self._format_evidence(evidence), sources
 
     def _cross_section_context(
-        self, state: WorkflowState, limits: dict[str, Any],
+        self, section: dict[str, Any], state: WorkflowState,
     ) -> tuple[str, list[str]]:
+        """Full reports of the sections this one depends on (the list in configs.yaml)."""
         section_reports = state.get("section_reports", {})
         report_sections = config_loader.get("report.sections", {})
-        max_chars = limits.get("max_summary_chars_for_sections", 600)
 
         insights: list[str] = []
         sources: list[str] = []
         seen: set[str] = set()
 
-        for name, config in report_sections.items():
-            if not config.get("enabled", True) or config.get("research_section") is None:
-                continue
+        for name in section.get("dependencies", []):
             result = section_reports.get(name, {})
             if result.get("status") != "success" or not result.get("report"):
                 continue
-            title = config.get("title", name)
-            insights.append(f"## {title}\n{self._extract_insights(result['report'], max_chars)}")
+            title = report_sections[name].get("title", name)
+            insights.append(f"## {title}\n{result['report']}")
             for source in result.get("sources", []):
                 if source and source not in seen:
                     seen.add(source)
@@ -156,16 +154,6 @@ class ReportSectionRunner:
 
         text = "\n\n---\n\n".join(insights) if insights else "No section reports available."
         return text, sources
-
-    def _extract_insights(self, content: str, max_chars: int) -> str:
-        if len(content) <= max_chars:
-            return content
-        result = content[:max_chars]
-        for sep, min_pos in ((". ", 50), ("\n", 50), (" ", 20)):
-            pos = result.rfind(sep)
-            if pos != -1 and pos > max_chars - min_pos:
-                return result[: pos + (1 if sep == ". " else 0)] + ("..." if sep == " " else "")
-        return result
 
     def _format_evidence(self, evidence: list) -> str:
         if not evidence:

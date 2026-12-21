@@ -198,15 +198,12 @@ class TestReportSectionRunner:
     @patch("src.workflow.report.report_section_runner.prompts_loader")
     @patch("src.workflow.report.report_section_runner.config_loader")
     def test_build_prompt_cross_section(self, mock_config, mock_prompts):
-        """Test building prompt for cross-section (risk_assessment)."""
+        """Strategy reads every section it depends on, in full, including the risk report."""
         mock_prompts.get_prompt.return_value = "Template: {section_insights}"
         mock_config.get.side_effect = lambda key, default=None: {
-            "limits": {
-                "max_summary_chars_for_sections": 800,
-                "max_text_per_result": 300,
-            },
             "report.sections": {
-                "market_analysis": {"research_section": "market_analysis"},
+                "market_report": {"title": "Market", "research_section": "market_analysis"},
+                "risk_assessment": {"title": "Risk", "research_section": None},
             },
         }.get(key, default)
 
@@ -224,20 +221,30 @@ class TestReportSectionRunner:
             "pincode": "",
             "research_results": {},
             "section_reports": {
-                "market_analysis": {
+                "market_report": {
                     "status": "success",
-                    "content": "Draft market content.",
-                    "sources": [{"source": "Test Source", "title": "Test Title"}],
-                }
+                    "report": "Long market text. " * 100 + "Last market fact.",
+                    "sources": ["a.com", "b.com"],
+                },
+                "risk_assessment": {
+                    "status": "success",
+                    "report": "Low budget risk.",
+                    "sources": ["b.com"],
+                },
             },
             "errors": [],
         }
         prompt, sources = runner._build_prompt(
-            {"prompt": "risk_assessment_prompt", "research_section": None},
+            {
+                "prompt": "strategic_recommendations_prompt",
+                "research_section": None,
+                "dependencies": ["market_report", "risk_assessment"],
+            },
             state,
         )
-        assert isinstance(prompt, str)
-        assert isinstance(sources, list)
+        assert "Last market fact." in prompt
+        assert "## Risk\nLow budget risk." in prompt
+        assert sources == ["a.com", "b.com"]
 
     def test_format_evidence_empty(self):
         """Test formatting empty evidence."""

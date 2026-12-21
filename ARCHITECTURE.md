@@ -98,7 +98,7 @@ flowchart TB
 
 
 
-`_build_prompt`: `research_section` set → Insights = the first 15 items of that section's `research_results` (research already took turns between searches, so every search is represented). `research_section: null` → Insights from other section reports (risk and strategy).
+`_build_prompt`: `research_section` set → Insights = the first 15 items of that section's `research_results` (research already took turns between searches, so every search is represented). `research_section: null` → Insights = the full reports of the sections in `dependencies`: risk reads the five evidence sections, strategy reads those plus risk.
 
 `competitor_table: true` (competitive section): `competitor_table.py` builds the table in code from Google Local evidence (20+ reviews, complete listings, max 10). The LLM receives the table but not the raw Google Local items, and the table is placed above its text. Code also writes the price range (caption) and Budget / Mid / Premium price groups (by the top of each price range: up to ₹600, up to ₹1,200, above).
 
