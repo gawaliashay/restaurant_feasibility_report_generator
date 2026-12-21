@@ -71,7 +71,8 @@ class TestReportCompiler:
         }
         result = compiler.compile(state)
         # Total evidence should be 3
-        assert "3 evidence items" in result
+        assert "3 evidence items collected" in result
+        assert "Based on" not in result  # not every collected item is used in the report
 
     def test_compile_with_header(self):
         """Test header generation."""
