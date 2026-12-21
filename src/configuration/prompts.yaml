@@ -4,6 +4,8 @@ reporting:
 
   common_rules: |
     Use only Insights. Do not invent names, numbers, dates, fees, or market sizes.
+    Report facts against this concept as clearly as facts for it.
+    With every time, cost or rule, say what it applies to.
     Prefer google_local rows and legal/PDF text over social posts and national TAM.
     Skip other-country dining surveys unless they name this city.
     Do not write N/A, Unknown, or Not specified.
@@ -73,7 +75,7 @@ reporting:
     Bullets: copy the price groups stated below the table (do not regroup); dominant services from its Services column.
 
     ## Positioning Gaps
-    Bullets — only gaps the table/Insights prove (e.g. no exclusive Italian if stated).
+    Bullets — only gaps the table/Insights prove.
     Do not infer that competitors lack rooftop, liquor, or live music from silence.
 
   location_analysis_prompt: |
@@ -142,7 +144,7 @@ reporting:
     Short prose.
 
     ## Required Licenses
-    Bullets: license name and any stated condition.
+    Bullets: license name and any stated condition or cost.
     Include music/liquor when Insights have them or owner priority asks and Insights support them.
 
     ## Hours and Staffing
