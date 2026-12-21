@@ -47,6 +47,14 @@ class TestGoogleLocal:
         assert params["gl"] == "in"
         assert params["api_key"] == "test-key"
 
+    def test_adds_google_maps_link_when_the_place_has_an_id(self, config, get):
+        get.return_value = _response({"local_results": [{"title": "Cafe A", "place_id": "123"}, {"title": "Cafe B"}]})
+
+        cafe_a, cafe_b = google_local("restaurants", "Kothrud, Pune")
+
+        assert cafe_a["url"] == "https://www.google.com/maps?cid=123"
+        assert "url" not in cafe_b
+
     def test_missing_key_fails_without_request(self, config, get):
         config.return_value = {**CONFIG, "api_key": ""}
 

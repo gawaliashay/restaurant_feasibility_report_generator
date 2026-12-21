@@ -117,7 +117,7 @@ The competitor table is **built in code** (`competitor_table.py`) from Google Lo
 | Name            | Provider                 | Role                                          |
 | --------------- | ------------------------ | --------------------------------------------- |
 | `tavily_search` | Tavily                   | Market, location, and demographic web results |
-| `google_local`  | SerpAPI                  | Competitors and nearby anchors                |
+| `google_local`  | SerpAPI                  | Nearby places, each with a Google Maps link   |
 | `google_trends` | SerpAPI                  | Search interest summary per term (India)      |
 | `rag`           | Qdrant retrieve          | Licenses, hours, penalties                    |
 

@@ -2,7 +2,7 @@
 
 """
 Google Local tool: nearby businesses with type, rating, review count,
-price and services, via SerpAPI.
+price, services and Google Maps link, via SerpAPI.
 """
 
 from typing import Any
@@ -19,4 +19,8 @@ def google_local(query: str, location: str) -> list[dict[str, Any]]:
         "hl": "en",
         "gl": "in",
     })
-    return data.get("local_results", [])
+    places = data.get("local_results", [])
+    for place in places:
+        if place.get("place_id"):  # Google's own ID for the place
+            place["url"] = f"https://www.google.com/maps?cid={place['place_id']}"
+    return places
