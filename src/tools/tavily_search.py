@@ -40,6 +40,11 @@ def tavily_search(query: str) -> dict[str, Any]:
 
     try:
         response = client.invoke({"query": query.strip()})
+        if isinstance(response, str):  # nothing found: the library returns a message instead of results
+            return {"tool": "tavily_search", "status": "success", "data": [], "error": None}
+        if response.get("error"):  # the library returns errors instead of raising them
+            logger.error("Tavily search failed", error=str(response["error"]))
+            return {"tool": "tavily_search", "status": "failed", "data": [], "error": str(response["error"])}
         results = response.get("results", [])
         return {"tool": "tavily_search", "status": "success", "data": results, "error": None}
     except Exception as e:
