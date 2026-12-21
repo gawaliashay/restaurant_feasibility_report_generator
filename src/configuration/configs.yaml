@@ -171,9 +171,9 @@ models:
       max_tokens: 1024
 
 limits:   # size caps that keep LLM prompts short
-  max_evidence_chars_per_section: 6000
-  max_tool_results_per_section: 15
-  max_text_per_result: 300
+  max_evidence_chars_per_section: 20500
+  max_tool_results_per_section: 20
+  max_text_per_result: 1024
 
 reporting:
   retry:

@@ -79,7 +79,7 @@ class TestEvidenceProcessor:
     def test_process_truncates_content(self):
         """Test content is truncated to max_text_per_result."""
         processor = EvidenceProcessor()
-        long_content = "This is a long test content. " * 30
+        long_content = "This is a long test content. " * 60
         results = [{"title": "Test", "content": long_content}]
         result = processor.process("test_tool", "test_query", results)
         # Content is cut to limits.max_text_per_result from configs.yaml
