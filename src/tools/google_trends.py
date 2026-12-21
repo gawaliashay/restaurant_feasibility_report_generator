@@ -8,22 +8,13 @@ for one or more comma-separated terms, via SerpAPI.
 from statistics import mean
 from typing import Any
 
-from src.tools.serpapi import SerpApiError, serpapi_request
+from src.tools.serpapi import serpapi_request
 
 
-def google_trends(query: str) -> dict[str, Any]:
+def google_trends(query: str) -> list[dict[str, Any]]:
     """Get search interest over time for comma-separated terms."""
-    if not query or not query.strip():
-        return {"tool": "google_trends", "status": "failed", "data": [], "error": "Query cannot be empty"}
-
-    params = {"engine": "google_trends", "q": query.strip(), "geo": "IN"}
-    try:
-        data = serpapi_request(params)
-    except SerpApiError as e:
-        return {"tool": "google_trends", "status": "failed", "data": [], "error": str(e)}
-
-    weeks = data.get("interest_over_time", {}).get("timeline_data", [])
-    return {"tool": "google_trends", "status": "success", "data": _summarise_terms(weeks), "error": None}
+    data = serpapi_request({"engine": "google_trends", "q": query, "geo": "IN"})
+    return _summarise_terms(data.get("interest_over_time", {}).get("timeline_data", []))
 
 
 def _summarise_terms(weeks: list[dict[str, Any]]) -> list[dict[str, Any]]:

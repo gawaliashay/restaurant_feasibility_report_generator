@@ -11,6 +11,7 @@ import requests
 
 from src.tools.google_local import google_local
 from src.tools.google_trends import google_trends
+from src.tools.serpapi import SerpApiError
 
 CONFIG = {"api_key": "test-key", "endpoint": "https://serpapi.example/search", "timeout": 5}
 
@@ -39,8 +40,7 @@ class TestGoogleLocal:
 
         result = google_local("restaurants", "Kothrud, Pune")
 
-        assert result == {"tool": "google_local", "status": "success",
-                          "data": [{"title": "Cafe A"}], "error": None}
+        assert result == [{"title": "Cafe A"}]
         params = get.call_args.kwargs["params"]
         assert params["engine"] == "google_local"
         assert params["location"] == "Kothrud, Pune"
@@ -50,27 +50,22 @@ class TestGoogleLocal:
     def test_missing_key_fails_without_request(self, config, get):
         config.return_value = {**CONFIG, "api_key": ""}
 
-        result = google_local("restaurants", "Kothrud, Pune")
-
-        assert result["status"] == "failed"
-        assert "key is missing" in result["error"]
+        with pytest.raises(SerpApiError, match="key is missing"):
+            google_local("restaurants", "Kothrud, Pune")
         get.assert_not_called()
 
     def test_error_reported_by_serpapi_fails(self, config, get):
         get.return_value = _response({"error": "Invalid location"})
 
-        result = google_local("restaurants", "Nowhere")
-
-        assert result["status"] == "failed"
-        assert result["error"] == "Invalid location"
+        with pytest.raises(SerpApiError, match="Invalid location"):
+            google_local("restaurants", "Nowhere")
 
     def test_network_error_fails(self, config, get):
         get.side_effect = requests.exceptions.Timeout("timed out")
 
-        result = google_local("restaurants", "Kothrud, Pune")
+        with pytest.raises(SerpApiError, match="timed out"):
+            google_local("restaurants", "Kothrud, Pune")
 
-        assert result["status"] == "failed"
-        assert "timed out" in result["error"]
         assert get.call_count == 2  # tried once more, then gave up
 
     def test_timeout_is_retried_once(self, config, get):
@@ -79,7 +74,7 @@ class TestGoogleLocal:
 
         result = google_local("restaurants", "Kothrud, Pune")
 
-        assert result["status"] == "success"
+        assert result == [{"title": "Cafe A"}]
         assert get.call_count == 2
 
     def test_api_key_is_hidden_in_errors(self, config, get):
@@ -87,10 +82,11 @@ class TestGoogleLocal:
             "401 Client Error: Unauthorized for url: https://serpapi.example/search?api_key=test-key"
         )
 
-        result = google_local("restaurants", "Kothrud, Pune")
+        with pytest.raises(SerpApiError) as error:
+            google_local("restaurants", "Kothrud, Pune")
 
-        assert "test-key" not in result["error"]
-        assert "***" in result["error"]
+        assert "test-key" not in str(error.value)
+        assert "***" in str(error.value)
 
 
 class TestGoogleTrends:
@@ -105,11 +101,9 @@ class TestGoogleTrends:
         ]
         get.return_value = _response({"interest_over_time": {"timeline_data": timeline}})
 
-        result = google_trends("restaurants in pune,kothrud restaurant")
+        pune, kothrud = google_trends("restaurants in pune,kothrud restaurant")
 
-        assert result["status"] == "success"
         assert get.call_args.kwargs["params"]["geo"] == "IN"
-        pune, kothrud = result["data"]
         assert pune["query"] == "restaurants in pune"
         assert "Jan to Apr" in pune["content"]
         assert "average 70, lowest 40, highest 100" in pune["content"]
@@ -120,6 +114,4 @@ class TestGoogleTrends:
     def test_unknown_response_shape_returns_no_rows(self, config, get):
         get.return_value = _response({"search_metadata": {}})
 
-        result = google_trends("restaurants in pune")
-
-        assert result == {"tool": "google_trends", "status": "success", "data": [], "error": None}
+        assert google_trends("restaurants in pune") == []

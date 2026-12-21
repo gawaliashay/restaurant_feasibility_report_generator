@@ -1,6 +1,10 @@
 # src/tools/executor.py
 
-"""Validate and run a registered research tool."""
+"""
+Validate and run a registered research tool.
+
+A tool returns its results or raises an error. run_tool turns both into one standard answer.
+"""
 
 from typing import Any
 
@@ -13,25 +17,23 @@ def run_tool(tool_name: str, params: dict[str, Any]) -> dict[str, Any]:
 
     tool = TOOLS.get(tool_name)
     if tool is None:
-        return {"tool": tool_name, "status": "failed", "data": [], "error": f"Unknown tool: {tool_name}"}
+        return _failed(tool_name, f"Unknown tool: {tool_name}")
 
     if error := _validate_params(tool_name, params):
-        return {"tool": tool_name, "status": "failed", "data": [], "error": error}
+        return _failed(tool_name, error)
 
     try:
-        response = tool(**params)
-        if response.get("status") != "success":
-            return {
-                "tool": tool_name,
-                "status": "failed",
-                "data": [],
-                "error": response.get("error", "Tool execution failed"),
-            }
-        logger.info("Tool executed successfully", tool=tool_name)
-        return {"tool": tool_name, "status": "success", "data": response.get("data", []), "error": None}
+        data = tool(**params)
     except Exception as exc:
         logger.exception("Tool execution failed", tool=tool_name)
-        return {"tool": tool_name, "status": "failed", "data": [], "error": str(exc)}
+        return _failed(tool_name, str(exc))
+
+    logger.info("Tool executed successfully", tool=tool_name)
+    return {"tool": tool_name, "status": "success", "data": data, "error": None}
+
+
+def _failed(tool_name: str, error: str) -> dict[str, Any]:
+    return {"tool": tool_name, "status": "failed", "data": [], "error": error}
 
 
 def _validate_params(tool_name: str, params: dict[str, Any]) -> str | None:
