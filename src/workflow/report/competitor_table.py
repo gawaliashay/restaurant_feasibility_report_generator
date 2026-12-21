@@ -74,7 +74,8 @@ def _reviews(item: dict[str, Any]) -> int:
 
 
 def _is_complete(place: dict[str, Any]) -> bool:
-    return all(place["extra"].get(field) for field in REQUIRED_FIELDS)
+    """Every field is filled and the price has numbers ('₹₹' has none, so it cannot be grouped)."""
+    return all(place["extra"].get(field) for field in REQUIRED_FIELDS) and bool(_prices(place))
 
 
 def _prices(place: dict[str, Any]) -> list[int]:
