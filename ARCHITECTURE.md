@@ -209,6 +209,12 @@ Limits: `rag_retrieval` in `configs.yaml` (`top_k`, `score_threshold`). Text len
 
 `python -m evals.eval_tools [research_file]`: lists each configured search as OK (items kept), FAILED (error) or EMPTY. No API calls.
 
+`python -m evals.eval_rag`: runs the 20 questions in `evals/rag_questions.yaml` against Qdrant (no LLM, one embedding call per question). It first checks that every labelled phrase is still in its chunk.
+
+- Standard: Recall@K (facts found in the first K chunks) and MRR (how high the first correct chunk is).
+- Custom: score gap between questions with and without an answer in the documents.
+- App checks: does a found fact survive `limits.max_text_per_result`, and does it reach the compliance prompt in the newest research JSON? The pipeline sends its own fixed searches, not these questions.
+
 `python -m evals.eval_sections [report_file]`: DeepEval. For each evidence section, the saved `prompt` is the retrieval context and the section text is the output. Metrics: Faithfulness, Groundedness (G-Eval) and Answer Relevancy. Judge `gpt-4o` (paid).
 
 ---

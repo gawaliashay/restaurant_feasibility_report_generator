@@ -148,6 +148,7 @@ python -m src.pipeline_runners.pipeline
 pytest tests/ -q
 python -m evals.check_report_numbers
 python -m evals.eval_tools
+python -m evals.eval_rag          # 20 OpenAI embedding calls, far below one US cent
 python -m evals.eval_sections     # paid: OpenAI judge
 ```
 
@@ -162,6 +163,7 @@ The research JSON saves the run's inputs (concept, location, …). The report JS
 | `python -m src.pipeline_runners.report_pipeline_runner [research_file]` | Report + compile from the given research JSON (default: newest), using that run's saved inputs. Writes `reports/report_*.md` and `.json` |
 | `python -m evals.check_report_numbers`                    | Checks the newest report against its data (no LLM): competitor table cells, and numbers the LLM wrote that are not in its evidence |
 | `python -m evals.eval_tools`                              | For each configured search in the newest research JSON: evidence kept, failed (with error), or empty. No API calls |
+| `python -m evals.eval_rag`                                | RAG retrieval on 20 labelled questions (no LLM): Recall@K, MRR, score gap, and whether each fact survives the text cut and reaches the compliance prompt. One embedding call per question |
 | `python -m evals.eval_sections`                           | DeepEval on the newest report: Faithfulness, Groundedness (G-Eval) and Answer Relevancy per evidence section, judged against the saved prompt. Uses OpenAI `gpt-4o` (paid). Dev dependency: `uv sync --group dev` |
 
 
@@ -231,6 +233,8 @@ HTTP API (same workflows): `python -m app.run_api` — [http://127.0.0.1:8000/do
 ├── evals/
 │   ├── check_report_numbers.py        # check a saved report against its data (no LLM)
 │   ├── eval_tools.py                  # per-search result: kept / failed / empty (no API calls)
+│   ├── eval_rag.py                    # RAG retrieval scores on the labelled questions (no LLM)
+│   ├── rag_questions.yaml             # 20 questions with the chunks that answer them
 │   └── eval_sections.py               # DeepEval LLM-judge scores per report section (paid)
 ├── processed_evidence/                # research_results_*.json (evidence packet)
 └── reports/                           # report_*.md and report_*.json
