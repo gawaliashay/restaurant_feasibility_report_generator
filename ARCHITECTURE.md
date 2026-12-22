@@ -43,7 +43,7 @@ Report merges `section_reports` with `operator.or_`.
 **Graph:** `src/workflow/research/research_workflow.py`  
 **Node:** `src/workflow/research/research_section_runner.py`
 
-`START` → every enabled `research.sections` node → `END`. No edges between sections. No chat LLM.
+`START` → every enabled `research.sections` node → `END`. No edges between sections. No chat LLM. If no section is enabled, research is skipped and the state is returned unchanged.
 
 ```mermaid
 flowchart LR
