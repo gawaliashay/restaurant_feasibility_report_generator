@@ -23,7 +23,7 @@ URL_FIELDS = ["url", "link", "website"]
 SOURCE_FIELDS = ["source", "source_name", "type", "category"]
 EXTRA_FIELDS = [
     "rating", "reviews", "price", "type", "service_options", "address", "score",
-    "document_name", "date", "value", "chunk_index",
+    "document_name", "chunk_index",
 ]
 
 
@@ -167,24 +167,6 @@ class EvidenceProcessor:
 
     def _get_content(self, item: dict[str, Any]) -> str:
         """Extract main textual content."""
-        if "values" in item and isinstance(item["values"], list):
-            parts = []
-            for v in item["values"]:
-                if not isinstance(v, dict):
-                    continue
-                query = v.get("query")
-                value = v.get("value")
-                if query and value:
-                    parts.append(f"{query}: search interest {value}/100")  # Google Trends score, not a count
-            if parts:
-                return " | ".join(parts)
-
-        if "query" in item and "value" in item:
-            return f"{item['query']}: {item['value']}"
-
-        if "date" in item and "value" in item:
-            return f"{item['date']}: {item['value']}"
-
         primary = ""
         for field in CONTENT_FIELDS:
             if item.get(field):
@@ -202,16 +184,8 @@ class EvidenceProcessor:
 
     def _get_title(self, item: dict[str, Any]) -> str:
         """Extract a title from the raw result."""
-        if "values" in item and isinstance(item["values"], list):
-            for v in item["values"]:
-                if isinstance(v, dict) and v.get("query"):
-                    return str(v["query"])
-
         if item.get("query"):
             return str(item["query"])
-
-        if item.get("date"):
-            return str(item["date"])
 
         for field in TITLE_FIELDS:
             value = item.get(field)

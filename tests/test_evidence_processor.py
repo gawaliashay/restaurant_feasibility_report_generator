@@ -49,30 +49,6 @@ class TestEvidenceProcessor:
         assert len(result) == 1
         assert result[0]["title"] == "Test Title"
 
-    def test_process_google_trends_data(self):
-        processor = EvidenceProcessor()
-        results = [
-            {"values": [{"query": "momo", "value": 88}, {"query": "dumplings", "value": 45}]}
-        ]
-        result = processor.process("google_trends", "momo", results)
-        assert len(result) == 1
-        assert "momo: search interest 88/100" in result[0]["content"]
-        assert "dumplings: search interest 45/100" in result[0]["content"]
-
-    def test_process_google_trends_single_query(self):
-        processor = EvidenceProcessor()
-        results = [{"query": "momo", "value": 88}]
-        result = processor.process("google_trends", "momo", results)
-        assert len(result) == 1
-        assert "momo: 88" in result[0]["content"]
-
-    def test_process_google_trends_with_date(self):
-        processor = EvidenceProcessor()
-        results = [{"date": "2024-01-01", "value": 88}]
-        result = processor.process("google_trends", "momo", results)
-        assert len(result) == 1
-        assert "2024-01-01: 88" in result[0]["content"]
-
     def test_process_with_extra_fields(self):
         processor = EvidenceProcessor()
         results = [
@@ -91,19 +67,19 @@ class TestEvidenceProcessor:
             {
                 "title": "Test",
                 "content": "Content",
-                "metadata": {"document_name": "Test Document", "date": "2024-01-01"},
+                "metadata": {"document_name": "Test Document", "chunk_index": 3},
             }
         ]
         result = processor.process("test_tool", "test_query", results)
         assert len(result) == 1
         assert result[0]["source"] == "Test Document"
         extra = result[0]["extra"]
-        assert extra.get("date") == "2024-01-01"
+        assert extra.get("chunk_index") == 3
 
     def test_process_truncates_content(self):
         """Test content is truncated to max_text_per_result."""
         processor = EvidenceProcessor()
-        long_content = "This is a long test content. " * 30
+        long_content = "This is a long test content. " * 60
         results = [{"title": "Test", "content": long_content}]
         result = processor.process("test_tool", "test_query", results)
         # Content is cut to limits.max_text_per_result from configs.yaml

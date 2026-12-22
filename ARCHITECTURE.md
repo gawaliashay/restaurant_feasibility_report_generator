@@ -31,7 +31,7 @@ Stage checkers (same graphs, stop after one stage):
 Tools are not a separate runner. Research nodes call `run_tool` (tool pipeline below). RAG ingest: `python -m src.rag.run_ingestion_pipeline` (offline). Retrieve is the `rag` tool inside research, not a separate graph.
 
 Shared state: `src/graph_states/workflow_states.py`.  
-Research merges `research_results` with `operator.or_` and `errors` with `operator.add`.  
+Research merges `research_results` with `operator.or_`.  
 Report merges `section_reports` with `operator.or_`.
 
 ---
@@ -67,7 +67,7 @@ Each node:
 2. Calls `run_tool` (tool pipeline below).
 3. Normalizes with `EvidenceProcessor` into `EvidenceItem` dicts.
 4. Dedupes, then interleaves by search query (searches take turns, best score first) so the `limits` character cap cannot drop a whole search.
-5. Returns `{ research_results: { section_name: result }, errors: [...] }`.
+5. Returns `{ research_results: { section_name: result } }`. Failed searches are in the result's `errors`.
 
 ---
 
@@ -78,7 +78,7 @@ Each node:
 **Graph:** `src/workflow/report/report_workflow.py`  
 **Node:** `src/workflow/report/report_section_runner.py`
 
-Edges from `report.sections.*.dependencies`.
+Edges from `report.sections.*.dependencies`. A section waits for all of its enabled dependencies; disabled ones are ignored. Strategy also lists the five evidence sections, because it reads them (the diagram shows only the direct path through risk).
 
 ```mermaid
 flowchart TB
@@ -98,7 +98,7 @@ flowchart TB
 
 
 
-`_build_prompt`: `research_section` set → Insights = the first 15 items of that section's `research_results` (research already took turns between searches, so every search is represented). `research_section: null` → Insights from other section reports (risk and strategy).
+`_build_prompt`: `research_section` set → Insights = the first 15 items of that section's `research_results` (research already took turns between searches, so every search is represented). `research_section: null` → Insights = the full reports of the sections in `dependencies`: risk reads the five evidence sections, strategy reads those plus risk.
 
 `competitor_table: true` (competitive section): `competitor_table.py` builds the table in code from Google Local evidence (20+ reviews, complete listings, max 10). The LLM receives the table but not the raw Google Local items, and the table is placed above its text. Code also writes the price range (caption) and Budget / Mid / Premium price groups (by the top of each price range: up to ₹600, up to ₹1,200, above).
 
@@ -122,7 +122,7 @@ Chat LLM via `model_loader` (`defaults.analysis_llm`). Output: `ReportSectionRes
 
 **Files:** `src/tools/executor.py`, `src/tools/registry.py`
 
-Every research node calls `run_tool(name, params)`. YAML may only name keys in `TOOLS`.
+Every research node calls `run_tool(name, params)`. YAML may only name keys in `TOOLS`. A tool returns its results or raises an error; only `run_tool` builds the standard answer.
 
 ```mermaid
 flowchart TD
@@ -133,9 +133,9 @@ flowchart TD
     C -->|yes| D{google_local?}
     D -->|yes, no location| F
     D -->|no, or location set| E[call tool function]
-    E --> G{status success?}
-    G -->|no / exception| F
-    G -->|yes| H["{ tool, status, data, error }"]
+    E --> G{raised an error?}
+    G -->|yes| F
+    G -->|no| H["{ tool, status, data, error }"]
 ```
 
 
@@ -150,6 +150,7 @@ flowchart TD
 
 Both SerpAPI tools use `serpapi.serpapi_request` (settings, request, errors; the API key is hidden in error messages).
 It retries once on `Timeout` / `ConnectionError` only; HTTP and other errors fail immediately.
+For Tavily, an error is `failed`; a search that finds nothing is `success` with no data.
 Each `TOOLS` entry is wrapped with LangSmith `traceable(run_type="tool")`.
 
 
@@ -201,14 +202,20 @@ Limits: `rag_retrieval` in `configs.yaml` (`top_k`, `score_threshold`). Text len
 
 ## Evals
 
-`python -m evals.check_report_numbers` reads the newest report and research JSON (no LLM, no API calls):
+`python -m evals.validate_report` reads the newest report and research JSON (no LLM, no API calls):
 
 1. Every competitor table cell is compared with the Google Local evidence.
 2. Every number in the five evidence sections must appear in that section's own evidence. Rounded numbers can show up as false alarms.
 
 `python -m evals.eval_tools [research_file]`: lists each configured search as OK (items kept), FAILED (error) or EMPTY. No API calls.
 
-`python -m evals.eval_sections [report_file]`: DeepEval. For each evidence section, the saved `prompt` is the retrieval context and the section text is the output. Metrics: Faithfulness, Groundedness (G-Eval) and Answer Relevancy. Judge `gpt-4o` (paid).
+`python -m evals.eval_retrieval`: runs the 20 questions in `evals/retrieval_golden_set.yaml` against Qdrant (no LLM, one embedding call per question). It first checks that every labelled phrase is still in its chunk.
+
+- Standard: Recall@K (facts found in the first K chunks) and MRR (how high the first correct chunk is).
+- Custom: score gap between questions with and without an answer in the documents.
+- App checks: does a found fact survive `limits.max_text_per_result`, and does it reach the compliance prompt in the newest research JSON? The pipeline sends its own fixed searches, not these questions.
+
+`python -m evals.eval_generation [report_file]`: DeepEval. For each evidence section, the saved `prompt` is the retrieval context and the section text is the output. Metrics: Faithfulness, Groundedness (G-Eval) and Answer Relevancy. Judge `gpt-4o` (paid).
 
 ---
 
@@ -236,7 +243,6 @@ Defaults match repo layout: `processed_evidence/`, `reports/`. Change `.env` onl
 | `research_results`    | `operator.or_` | Evidence per research section             |
 | `section_reports`     | `operator.or_` | Markdown per report section (incl. risk/strategy) |
 | `export_paths`        | —              | API download paths after export           |
-| `errors`              | `operator.add` | Tool failures                             |
 
 
 Pydantic: `src/common/schemas.py`. Nodes `model_validate` then `model_dump()` into the TypedDict.

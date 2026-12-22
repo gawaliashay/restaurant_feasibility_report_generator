@@ -11,19 +11,13 @@ Usage:
     python -m evals.eval_tools RESEARCH.json
 """
 
-import glob
 import json
-import os
 import sys
 from collections import Counter
 
+from evals.common import newest_file
 from src.configuration.config_loader import config_loader
 from src.pipeline_runners.pipeline import build_state
-
-
-def newest_research() -> str:
-    folder = config_loader.get("paths.processed_evidence") or "processed_evidence"
-    return max(glob.glob(os.path.join(folder, "research_results_*.json")))
 
 
 def main(path: str) -> None:
@@ -58,4 +52,4 @@ def main(path: str) -> None:
 
 
 if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else newest_research())
+    main(sys.argv[1] if len(sys.argv) > 1 else newest_file("processed_evidence", "research_results_*.json"))

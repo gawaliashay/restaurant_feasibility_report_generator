@@ -20,15 +20,12 @@ def build_state() -> WorkflowState:
         "investment": business.get("investment"),
         "target_demographic": business.get("target_demographic"),
         "special_note": business.get("special_note"),
-        "society": location.get("society"),
         "local_area": location.get("local_area"),
         "city": location.get("city"),
         "state": location.get("state"),
         "country": location.get("country"),
-        "pincode": location.get("pincode"),
         "research_results": {},
         "section_reports": {},
-        "errors": [],
     }
 
 
@@ -36,7 +33,7 @@ def save_research_results(state: WorkflowState) -> str:
     """Save research evidence together with the business inputs it was collected for."""
     results = state.get("research_results", {})
     inputs = {key: value for key, value in state.items()
-              if key not in ("research_results", "section_reports", "errors")}
+              if key not in ("research_results", "section_reports")}
     evidence_dir = (config_loader.get("paths.processed_evidence") or "processed_evidence").rstrip("/\\")
     os.makedirs(evidence_dir, exist_ok=True)
     stamp = datetime.now().strftime("%Y%m%d_%H%M%S")

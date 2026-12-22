@@ -46,7 +46,7 @@ class ReportCompiler:
             "## Executive Summary",
             "",
             f"**{state.get('restaurant_concept', '')}** in "
-            f"**{state.get('local_area', '')}, {state.get('city', '')}** — {total} evidence items.",
+            f"**{state.get('local_area', '')}, {state.get('city', '')}** — {total} evidence items collected.",
             "",
         ]
         for name, config in config_loader.get("report.sections", {}).items():
@@ -103,7 +103,7 @@ class ReportCompiler:
             f"**{state.get('restaurant_concept', '')}** in "
             f"**{state.get('local_area', '')}, {state.get('city', '')}**. "
             f"Investment **{state.get('investment', '')}**. "
-            f"Based on {total} evidence items.",
+            f"{total} evidence items collected.",
             "",
         ]
         verdict = self._verdict(strategy)

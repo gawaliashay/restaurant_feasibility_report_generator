@@ -23,24 +23,12 @@ class TestToolPipeline:
     @patch("src.tools.executor.TOOLS")
     def test_run_tool_success(self, mock_tools):
         mock_tool = MagicMock()
-        mock_tool.return_value = {"status": "success", "data": [{"result": "test"}]}
+        mock_tool.return_value = [{"result": "test"}]
         mock_tools.get.return_value = mock_tool
 
         result = run_tool("test_tool", {"query": "test"})
 
-        assert result["status"] == "success"
-        assert result["data"] == [{"result": "test"}]
-
-    @patch("src.tools.executor.TOOLS")
-    def test_run_tool_failure(self, mock_tools):
-        mock_tool = MagicMock()
-        mock_tool.return_value = {"status": "failed", "error": "Tool failed"}
-        mock_tools.get.return_value = mock_tool
-
-        result = run_tool("test_tool", {"query": "test"})
-
-        assert result["status"] == "failed"
-        assert result["error"] == "Tool failed"
+        assert result == {"tool": "test_tool", "status": "success", "data": [{"result": "test"}], "error": None}
 
     @patch("src.tools.executor.TOOLS")
     def test_run_tool_exception(self, mock_tools):

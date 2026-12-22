@@ -1,4 +1,4 @@
-# evals/eval_sections.py
+# evals/eval_generation.py
 
 """
 Grade each evidence-based report section with an LLM judge (DeepEval).
@@ -10,11 +10,10 @@ Grade each evidence-based report section with an LLM judge (DeepEval).
 Paid: a few judge calls per section. Needs a report JSON saved with section prompts.
 
 Usage:
-    python -m evals.eval_sections                  # newest report
-    python -m evals.eval_sections REPORT.json
+    python -m evals.eval_generation                  # newest report
+    python -m evals.eval_generation REPORT.json
 """
 
-import glob
 import json
 import os
 import sys
@@ -26,6 +25,7 @@ from deepeval.metrics import AnswerRelevancyMetric, FaithfulnessMetric, GEval
 from deepeval.models import OpenAIModel
 from deepeval.test_case import LLMTestCase, SingleTurnParams
 
+from evals.common import newest_file
 from src.configuration.config_loader import config_loader  # also loads OPENAI_API_KEY from .env
 
 # Stronger than the writer (gpt-4o-mini), so it does not grade its own work. The token cap stops
@@ -51,11 +51,6 @@ def groundedness() -> GEval:
         threshold=THRESHOLD,
         model=JUDGE_MODEL,
     )
-
-
-def newest_report() -> str:
-    reports_dir = config_loader.get("paths.reports") or "reports"
-    return max(glob.glob(os.path.join(reports_dir, "report_*.json")))
 
 
 def main(path: str) -> None:
@@ -86,4 +81,4 @@ def main(path: str) -> None:
 
 
 if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else newest_report())
+    main(sys.argv[1] if len(sys.argv) > 1 else newest_file("reports", "report_*.json"))

@@ -28,15 +28,12 @@ class TestResearchSectionRunner:
             "investment": "₹500,000",
             "target_demographic": "Professionals",
             "special_note": "",
-            "society": "",
             "local_area": "",
             "city": "",
             "state": "",
             "country": "",
-            "pincode": "",
             "research_results": {},
             "section_reports": {},
-            "errors": [],
         }
         result = runner.run("unknown_section", state)
         assert result["status"] == "failed"
@@ -54,15 +51,12 @@ class TestResearchSectionRunner:
             "investment": "₹500,000",
             "target_demographic": "Professionals",
             "special_note": "",
-            "society": "",
             "local_area": "",
             "city": "",
             "state": "",
             "country": "",
-            "pincode": "",
             "research_results": {},
             "section_reports": {},
-            "errors": [],
         }
         result = runner.run("test_section", state)
         assert result["status"] == "skipped"
@@ -95,15 +89,12 @@ class TestResearchSectionRunner:
             "investment": "₹500,000",
             "target_demographic": "Professionals",
             "special_note": "",
-            "society": "",
             "local_area": "Test Area",
             "city": "Test City",
             "state": "Test State",
             "country": "Test Country",
-            "pincode": "",
             "research_results": {},
             "section_reports": {},
-            "errors": [],
         }
         result = runner.run("test_section", state)
         assert result["status"] == "success"
@@ -133,15 +124,12 @@ class TestResearchSectionRunner:
             "investment": "₹500,000",
             "target_demographic": "Professionals",
             "special_note": "",
-            "society": "",
             "local_area": "Test Area",
             "city": "Test City",
             "state": "Test State",
             "country": "Test Country",
-            "pincode": "",
             "research_results": {},
             "section_reports": {},
-            "errors": [],
         }
         result = runner.run("test_section", state)
         # No evidence collected: the section fails, and the tool error is still recorded

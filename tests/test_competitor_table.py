@@ -78,3 +78,10 @@ def test_price_groups_use_the_top_of_each_price_range():
 
     assert ("Price groups (top of each price range): Budget (up to ₹600): Cheap. "
             "Mid (up to ₹1,200): Middle. Premium (above ₹1,200): Fancy.") in table
+
+
+def test_price_without_numbers_counts_as_an_incomplete_listing():
+    table = build_competitor_table([_place("Saandan", 1770), _place("Windmill", 3814, price="₹₹")])
+
+    assert len(_rows(table)) == 1
+    assert "incomplete Google listings: Windmill" in table
