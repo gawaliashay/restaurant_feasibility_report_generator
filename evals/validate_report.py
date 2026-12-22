@@ -1,4 +1,4 @@
-# evals/check_report_numbers.py
+# evals/validate_report.py
 
 """
 Check that the numbers in a generated report come from the research evidence.
@@ -11,18 +11,16 @@ Two checks, no LLM and no API calls:
    LLM saw when writing it).
 
 Usage:
-    python -m evals.check_report_numbers                          # latest report + latest research results
-    python -m evals.check_report_numbers REPORT.md RESEARCH.json
+    python -m evals.validate_report                          # latest report + latest research results
+    python -m evals.validate_report REPORT.md RESEARCH.json
 """
 
-import glob
 import json
-import os
 import re
 import sys
 from typing import Any
 
-from src.configuration.config_loader import config_loader
+from evals.common import newest_file
 
 # Report heading -> research section it is written from (configs.yaml report_sections)
 EVIDENCE_SECTIONS = {
@@ -170,20 +168,10 @@ def evidence_text(item: dict[str, Any]) -> str:
     return f"{item.get('title', '')} {item.get('content', '')} {extra_values}"
 
 
-def _latest(folder_key: str, default: str, pattern: str) -> str:
-    folder = (config_loader.get(f"paths.{folder_key}") or default).rstrip("/\\")
-    files = glob.glob(os.path.join(folder, pattern))
-    if not files:
-        raise SystemExit(f"No files match {pattern} in {folder}")
-    return max(files, key=os.path.getctime)
-
-
 def main(args: list[str]) -> None:
     sys.stdout.reconfigure(encoding="utf-8")  # ₹ on the Windows console
-    report_path = args[0] if args else _latest("reports", "reports", "report_*.md")
-    evidence_path = args[1] if len(args) > 1 else _latest(
-        "processed_evidence", "processed_evidence", "research_results_*.json"
-    )
+    report_path = args[0] if args else newest_file("reports", "report_*.md")
+    evidence_path = args[1] if len(args) > 1 else newest_file("processed_evidence", "research_results_*.json")
 
     with open(report_path, encoding="utf-8") as f:
         report = f.read()

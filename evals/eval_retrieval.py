@@ -1,7 +1,7 @@
-# evals/eval_rag.py
+# evals/eval_retrieval.py
 
 """
-Check RAG retrieval against questions with known answers (evals/rag_questions.yaml). No LLM.
+Check RAG retrieval against questions with known answers (evals/retrieval_golden_set.yaml). No LLM.
 
 Standard metrics:
 - Recall@K: of all facts the questions need, how many are in the first K chunks?
@@ -15,7 +15,7 @@ App checks (this project only):
 Cost: one embedding call per question, far below one US cent.
 
 Usage:
-    python -m evals.eval_rag
+    python -m evals.eval_retrieval
 """
 
 import json
@@ -25,18 +25,18 @@ from typing import Any
 
 import yaml
 
-from evals.eval_tools import newest_research
+from evals.common import newest_file
 from src.configuration.config_loader import config_loader
 from src.rag.vector_store import VectorStore, get_vector_store
 from src.workflow.research.evidence_processor import EvidenceProcessor
 
-QUESTIONS_FILE = "evals/rag_questions.yaml"
+QUESTIONS_FILE = "evals/retrieval_golden_set.yaml"
 DOCUMENTS = {"Legal": "handbook", "Maharashtra": "maharashtra", "Food_Safety": "act"}  # start of file name -> short name
 COMPARE_K = (2, 4, 6, 8)
 
 
 def chunk_id(metadata: dict[str, Any]) -> str:
-    """Build the short chunk name used in rag_questions.yaml.
+    """Build the short chunk name used in retrieval_golden_set.yaml.
 
     Example: chunk 112 of the Food Safety Act PDF becomes "act-112".
     """
@@ -162,7 +162,7 @@ def main() -> None:
         for question in answerable for fact in facts_found(question["facts"], question["kept"][:top_k])
     )
     found = sum(len(facts_found(question["facts"], question["kept"][:top_k])) for question in answerable)
-    path = newest_research()
+    path = newest_file("processed_evidence", "research_results_*.json")
     with open(path, encoding="utf-8") as f:
         evidence = json.load(f)["results"]["compliance_requirements"]["evidence"]
     evidence = evidence[: config_loader.get("limits.max_tool_results_per_section")]

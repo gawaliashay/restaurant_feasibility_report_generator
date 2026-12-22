@@ -1,4 +1,4 @@
-# evals/rag_questions.yaml
+# evals/retrieval_golden_set.yaml
 # Golden dataset for the RAG eval: 12 single-chunk, 4 multi-chunk, 4 unanswerable questions.
 #
 # Each fact lists every chunk that states it, with the exact words that prove it.
