@@ -89,11 +89,17 @@ research:
         - rag
       queries:
         rag:
-          - "FSSAI registration and license requirements for restaurants"
-          - "FSSAI food business operator obligations and penalties"
-          - "Maharashtra Shops and Establishments registration and working hours"
-          - "Maharashtra restaurant municipal trade license and Fire NOC"
-          - "restaurant eating house and music license requirements India"
+          # one topic per search, worded like the handbook's chapters
+          - "FSSAI licence types, eligibility and documents required"
+          - "food safety obligations and penalties for food business operators"
+          - "Shops and Establishments Act registration and working hours in Maharashtra"
+          - "restaurant labour law compliance: wages, working hours and leave"
+          - "fire safety NOC and building approvals for restaurants"
+          - "municipal trade licence, health permit and eating house licence"
+          - "music licence and copyright rules for restaurants"
+          - "state-specific regulatory variance for restaurants"
+          - "daily and monthly compliance tasks for running a restaurant"
+          - "compliance risk assessment for restaurant investors"
 
 report:
   sections:
