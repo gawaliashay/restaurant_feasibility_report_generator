@@ -20,6 +20,9 @@ class ResearchWorkflow:
         logger.info("Research workflow started")
         sections = config_loader.get("research.sections", {})
         enabled = [name for name, cfg in sections.items() if cfg.get("enabled", True)]
+        if not enabled:
+            logger.warning("No research sections enabled; skipping research")
+            return state
 
         graph = StateGraph(WorkflowState)
         for name in enabled:

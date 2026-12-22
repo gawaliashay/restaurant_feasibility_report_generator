@@ -4,7 +4,6 @@ Unit tests for ResearchWorkflow.
 
 import os
 
-import pytest
 from unittest.mock import patch, MagicMock
 
 from src.workflow.research.research_workflow import ResearchWorkflow
@@ -107,10 +106,7 @@ class TestResearchWorkflow:
             mock_config.get.return_value = {}
             workflow = ResearchWorkflow()
             state = {"research_results": {}}
-            
-            # With no sections, workflow should return empty results
-            try:
-                result = workflow.run(state)
-                assert result["research_results"] == {}
-            except ValueError:
-                pytest.skip("Workflow needs to handle empty sections gracefully")
+
+            # With no sections, the workflow returns the state unchanged
+            result = workflow.run(state)
+            assert result["research_results"] == {}
