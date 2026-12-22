@@ -6,7 +6,11 @@
 #   several chunks under one fact = any one of them is enough
 #   several facts = the question needs all of them
 # facts: [] means the knowledge base does not hold the answer.
-# Chunk ids change if documents are re-split; the phrases are used to find them again.
+#
+# eval_retrieval.py turns each question with facts into a DeepEval test case; the first
+# phrase of each fact becomes the expected answer. Unanswerable questions are not graded
+# (the metrics need an expected answer); they record what the documents don't cover.
+# Chunk ids are for checking by hand and change if documents are re-split.
 
 # --- Single-chunk ---------------------------------------------------------------
 - id: 1

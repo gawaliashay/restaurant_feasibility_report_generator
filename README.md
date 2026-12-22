@@ -146,9 +146,8 @@ Set in `.env`: `OPENAI_API_KEY`, `TAVILY_API_KEY`, `SERPAPI_API_KEY`, `SERPAPI_E
 python -m src.rag.run_ingestion_pipeline
 python -m src.pipeline_runners.pipeline
 pytest tests/ -q
-python -m evals.validate_report
 python -m evals.eval_tools
-python -m evals.eval_retrieval          # 20 OpenAI embedding calls, far below one US cent
+python -m evals.eval_retrieval      # paid: OpenAI judge
 python -m evals.eval_generation     # paid: OpenAI judge
 ```
 
@@ -161,10 +160,9 @@ The research JSON saves the run's inputs (concept, location, …). The report JS
 | `python -m src.pipeline_runners.pipeline`                 | Full run. Writes `reports/report_*.md` and `.json`, plus `processed_evidence/research_results_*.json` |
 | `python -m src.pipeline_runners.research_pipeline_runner` | Research graph only. Writes `processed_evidence/research_results_*.json`                              |
 | `python -m src.pipeline_runners.report_pipeline_runner [research_file]` | Report + compile from the given research JSON (default: newest), using that run's saved inputs. Writes `reports/report_*.md` and `.json` |
-| `python -m evals.validate_report`                    | Checks the newest report against its data (no LLM): competitor table cells, and numbers the LLM wrote that are not in its evidence |
 | `python -m evals.eval_tools`                              | For each configured search in the newest research JSON: evidence kept, failed (with error), or empty. No API calls |
-| `python -m evals.eval_retrieval`                                | RAG retrieval on 20 labelled questions (no LLM): Recall@K, MRR, score gap, and whether each fact survives the text cut and reaches the compliance prompt. One embedding call per question |
-| `python -m evals.eval_generation`                           | DeepEval on the newest report: Faithfulness, Groundedness (G-Eval) and Answer Relevancy per evidence section, judged against the saved prompt. Uses OpenAI `gpt-4o` (paid). Dev dependency: `uv sync --group dev` |
+| `python -m evals.eval_retrieval`                                | DeepEval on the golden questions that have an answer: Contextual Precision (ranking), Contextual Recall (coverage) and Contextual Relevancy (noise) of the chunks the app's Retriever returns. Uses OpenAI `gpt-4o` (paid). Dev dependency: `uv sync --group dev` |
+| `python -m evals.eval_generation`                           | DeepEval on the newest report: Faithfulness, Groundedness (G-Eval) and Answer Relevancy for all 7 sections, judged against the saved prompt. Uses OpenAI `gpt-4o` (paid). Dev dependency: `uv sync --group dev` |
 
 
 RAG ingest is not a pipeline stage: `python -m src.rag.run_ingestion_pipeline` fills Qdrant. Retrieve runs inside research (compliance).
@@ -232,10 +230,9 @@ HTTP API (same workflows): `python -m app.run_api` — [http://127.0.0.1:8000/do
 ├── tests/                             # unit tests (fake data, no API calls)
 ├── evals/
 │   ├── eval_tools.py                  # per-search result: kept / failed / empty (no API calls)
-│   ├── eval_retrieval.py              # RAG retrieval scores on the golden set (no LLM)
+│   ├── eval_retrieval.py              # DeepEval retrieval scores on the golden set (paid)
 │   ├── retrieval_golden_set.yaml      # 20 questions with the chunks that answer them
 │   ├── eval_generation.py             # DeepEval LLM-judge scores per report section (paid)
-│   ├── validate_report.py             # check a saved report against its data (no LLM)
 │   └── common.py                      # finds the newest saved report or research file
 ├── processed_evidence/                # research_results_*.json (evidence packet)
 └── reports/                           # report_*.md and report_*.json

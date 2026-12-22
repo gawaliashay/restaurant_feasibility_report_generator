@@ -98,7 +98,7 @@ flowchart TB
 
 
 
-`_build_prompt`: `research_section` set → Insights = the first 15 items of that section's `research_results` (research already took turns between searches, so every search is represented). `research_section: null` → Insights = the full reports of the sections in `dependencies`: risk reads the five evidence sections, strategy reads those plus risk.
+`_build_prompt`: `research_section` set → Insights = the first `limits.max_tool_results_per_section` items (20) of that section's `research_results` (research already took turns between searches, so every search is represented). `research_section: null` → Insights = the full reports of the sections in `dependencies`: risk reads the five evidence sections, strategy reads those plus risk.
 
 `competitor_table: true` (competitive section): `competitor_table.py` builds the table in code from Google Local evidence (20+ reviews, complete listings, max 10). The LLM receives the table but not the raw Google Local items, and the table is placed above its text. Code also writes the price range (caption) and Budget / Mid / Premium price groups (by the top of each price range: up to ₹600, up to ₹1,200, above).
 
@@ -198,24 +198,19 @@ flowchart TD
 
 Limits: `rag_retrieval` in `configs.yaml` (`top_k`, `score_threshold`). Text length is cut once, later, by the evidence processor (`limits.max_text_per_result`). No chat LLM.
 
+Compliance sends 10 fixed searches (`research.sections.compliance_requirements.queries.rag`), one topic each, worded like the handbook's chapters. Searches that mix two topics match neither well. With the 20-item cap, each search keeps about 2 chunks.
+
 ---
 
 ## Evals
 
-`python -m evals.validate_report` reads the newest report and research JSON (no LLM, no API calls):
-
-1. Every competitor table cell is compared with the Google Local evidence.
-2. Every number in the five evidence sections must appear in that section's own evidence. Rounded numbers can show up as false alarms.
-
 `python -m evals.eval_tools [research_file]`: lists each configured search as OK (items kept), FAILED (error) or EMPTY. No API calls.
 
-`python -m evals.eval_retrieval`: runs the 20 questions in `evals/retrieval_golden_set.yaml` against Qdrant (no LLM, one embedding call per question). It first checks that every labelled phrase is still in its chunk.
+`python -m evals.eval_retrieval`: DeepEval. Each golden question with an answer in `evals/retrieval_golden_set.yaml` becomes an `LLMTestCase`: the question is the input, its proof phrases are the expected output, and the chunks the app's `Retriever` returns are the retrieval context. Metrics: Contextual Precision (are the answer chunks ranked first?), Contextual Recall (do the chunks hold every expected fact?) and Contextual Relevancy (how much of the retrieved text is on topic?). Relevancy is low by design (four large chunks for a one-fact question), so read it as a score, not pass/fail. Judge `gpt-4o` (paid).
 
-- Standard: Recall@K (facts found in the first K chunks) and MRR (how high the first correct chunk is).
-- Custom: score gap between questions with and without an answer in the documents.
-- App checks: does a found fact survive `limits.max_text_per_result`, and does it reach the compliance prompt in the newest research JSON? The pipeline sends its own fixed searches, not these questions.
+`python -m evals.eval_generation [report_file]`: DeepEval. For each of the 7 report sections, the saved `prompt` is the retrieval context and the section text is the output. For risk and strategy, that prompt holds the section reports they were written from. Metrics: Faithfulness, Groundedness (G-Eval) and Answer Relevancy. Judge `gpt-4o` (paid).
 
-`python -m evals.eval_generation [report_file]`: DeepEval. For each evidence section, the saved `prompt` is the retrieval context and the section text is the output. Metrics: Faithfulness, Groundedness (G-Eval) and Answer Relevancy. Judge `gpt-4o` (paid).
+Both run through `deepeval.evaluate()` with `ignore_errors`, so a judge error (such as an answer cut off at `max_tokens`) marks one metric and the run continues. Results are saved in `.deepeval/` (git-ignored). Number grounding is part of Groundedness. The competitor table is built in code and covered by `tests/test_competitor_table.py`.
 
 ---
 
