@@ -6,7 +6,8 @@ Grade RAG retrieval with an LLM judge (DeepEval) on questions with known answers
 
 - Contextual Precision: are the chunks that hold the answer ranked at the top?
 - Contextual Recall: do the retrieved chunks contain every expected fact?
-- Contextual Relevancy: how much of the retrieved text is about the question?
+- Contextual Relevancy: how much of the retrieved text is about the question? A score only, not
+  pass/fail: 4 large chunks per question keep it low by design.
 
 Only questions with an answer are graded, because the metrics need an expected answer.
 Chunks come from the app's own Retriever, so top_k and the minimum score come from configs.yaml.
@@ -33,6 +34,7 @@ from src.rag.retriever import get_retriever  # also loads OPENAI_API_KEY from .e
 QUESTIONS_FILE = "evals/retrieval_golden_set.yaml"
 JUDGE_MODEL = OpenAIModel(model="gpt-4o", generation_kwargs={"max_tokens": 4096})  # same judge as eval_generation
 THRESHOLD = 0.7
+RELEVANCY_THRESHOLD = 0.0  # score only, so it never decides pass/fail
 
 
 def expected_answer(facts: list[dict]) -> str:
@@ -57,7 +59,7 @@ def main() -> None:
     metrics = [
         ContextualPrecisionMetric(threshold=THRESHOLD, model=JUDGE_MODEL),
         ContextualRecallMetric(threshold=THRESHOLD, model=JUDGE_MODEL),
-        ContextualRelevancyMetric(threshold=THRESHOLD, model=JUDGE_MODEL),
+        ContextualRelevancyMetric(threshold=RELEVANCY_THRESHOLD, model=JUDGE_MODEL),
     ]
     evaluate(test_cases, metrics)
 

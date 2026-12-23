@@ -75,7 +75,8 @@ def main(path: str) -> None:
         if sections.get(name, {}).get("status") == "success"
     ]
     metrics = [
-        FaithfulnessMetric(threshold=THRESHOLD, model=JUDGE_MODEL),
+        # long prompts made the judge list facts past its 4,096-token cap (ERROR); 50 is plenty for a section
+        FaithfulnessMetric(threshold=THRESHOLD, model=JUDGE_MODEL, truths_extraction_limit=50),
         groundedness(),
         AnswerRelevancyMetric(threshold=THRESHOLD, model=JUDGE_MODEL),
     ]

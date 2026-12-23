@@ -17,7 +17,7 @@ paths:
 
 business_case:
   default:
-    restaurant_concept: "momo Speciality Joint"
+    restaurant_concept: "momo"
     location:
       local_area: "erandwane"
       city: "Pune"
@@ -92,7 +92,7 @@ research:
           # one topic per search, worded like the handbook's chapters
           - "FSSAI licence types, eligibility and documents required"
           - "food safety obligations and penalties for food business operators"
-          - "Shops and Establishments Act registration and working hours in Maharashtra"
+          - "Shops and Establishments Act registration and working hours in {state}"
           - "restaurant labour law compliance: wages, working hours and leave"
           - "fire safety NOC and building approvals for restaurants"
           - "municipal trade licence, health permit and eating house licence"
