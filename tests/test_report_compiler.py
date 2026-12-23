@@ -192,6 +192,15 @@ class TestReportCompiler:
         result = compiler._first_paragraph(text)
         assert result == "This is a very long first sentence that is longer than 20 characters."
 
+    def test_summary_risk_line_uses_the_overall_risk_summary(self):
+        compiler = ReportCompiler()
+        risk = ("## Market Risks\n- Ten competitors nearby.\n  Severity: High.\n\n"
+                "## Overall Risk Summary\n- High: competition, congestion.\n- Medium: parking\n"  # "." is dropped
+                "*Sources: Market Analysis Report*")
+        state = {"section_reports": {"risk_assessment": {"status": "success", "report": risk}},
+                 "research_results": {}, "restaurant_concept": "Thali", "local_area": "Narayan Peth", "city": "Pune"}
+        assert "- **Risk Assessment:** High: competition, congestion; Medium: parking" in compiler.compile(state)
+
     def test_verdict_found_whatever_punctuation_follows(self):
         """GO / NO GO verdicts are found when followed by '.', ':' or '—'."""
         compiler = ReportCompiler()

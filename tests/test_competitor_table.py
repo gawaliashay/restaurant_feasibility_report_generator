@@ -85,3 +85,25 @@ def test_price_without_numbers_counts_as_an_incomplete_listing():
 
     assert len(_rows(table)) == 1
     assert "incomplete Google listings: Windmill" in table
+
+
+def test_place_without_services_still_gets_a_row():
+    evidence = [_place("Garden Vadapav", 4731, service_options="")]
+    assert _rows(build_competitor_table(evidence)) == [
+        "| Garden Vadapav | Restaurant | 4.2 | 4,731 | ₹400–600 | not listed |"]
+
+
+def test_review_highlights_are_listed_below_the_table():
+    assert "Reviews Google highlights" not in build_competitor_table([_place("Saandan", 1770)])
+
+    table = build_competitor_table([_place("Khidaki Vada", 225, review_highlight='"Amazing vada pav"'),
+                                    _place("Saandan", 1770)])
+    assert "| Review highlight" not in table              # no mostly-empty column
+    assert '- Khidaki Vada: "Amazing vada pav"' in table
+    assert "- Saandan:" not in table                       # no quote, not listed
+
+
+def test_name_links_to_google_maps_when_there_is_a_link():
+    place = {**_place("Garden Vadapav", 4731), "url": "https://www.google.com/maps?cid=1"}
+    assert _rows(build_competitor_table([place]))[0].startswith(
+        "| [Garden Vadapav](https://www.google.com/maps?cid=1) |")

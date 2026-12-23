@@ -178,6 +178,17 @@ class TestEvidenceProcessor:
         assert "hours" not in item["extra"]
         assert "Closed" not in item["content"]
 
+    def test_google_local_review_highlight_is_kept(self):
+        processor = EvidenceProcessor()
+        results = [{"title": "Khidaki Vada", "rating": 4.4, "reviews": 225,
+                    "description": '"Amazing vada pav, with great price and value for money"'},
+                   {"title": "La Sicilia", "rating": 4.5, "reviews": 900,
+                    "description": "Rustic eatery serving Italian fare"}]  # Google's summary, not a review
+        review, summary = processor.process("google_local", "q", results)
+        assert review["extra"]["review_highlight"] == '"Amazing vada pav, with great price and value for money"'
+        assert review["content"].count("Amazing vada pav") == 1  # not repeated in the evidence text
+        assert "review_highlight" not in summary["extra"]
+
 def test_every_search_survives_the_size_limit():
     """Real location run: 15 scored web results filled the budget and 2 of 3 Google Local searches were lost."""
     def items(tool, query, count, chars, score=None):

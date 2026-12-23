@@ -55,7 +55,9 @@ class ReportCompiler:
             result = reports.get(name, {})
             if result.get("status") != "success":
                 continue
-            blurb = self._first_paragraph(result.get("report", ""))
+            text = result.get("report", "")
+            # risk report starts with bullets, so its first prose line is just "Severity: High."
+            blurb = (self._risk_summary(text) if name == "risk_assessment" else "") or self._first_paragraph(text)
             if blurb:
                 lines.append(f"- **{self._title(config, name)}:** {blurb}")
         lines.extend(["", "---"])
@@ -77,6 +79,12 @@ class ReportCompiler:
             )
             parts.append(f"## {self._title(config, name)}\n\n{body}\n\n---")
         return "\n".join(parts)
+
+    def _risk_summary(self, text: str) -> str:
+        """'- High: competition' bullets under 'Overall Risk Summary' -> 'High: competition; Medium: parking'."""
+        _, _, after = text.partition("Overall Risk Summary")
+        levels = [line.strip().lstrip("-* ") for line in after.split("\n")[1:]]
+        return "; ".join(level.rstrip(".") for level in levels if level.lower().startswith(("high", "medium", "low")))
 
     def _first_paragraph(self, text: str, max_chars: int = 200) -> str:
         for line in text.split("\n"):

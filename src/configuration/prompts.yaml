@@ -199,7 +199,8 @@ reporting:
     Ticket prices vs this concept; stated fees vs {investment} only if costs appear.
 
     ## Overall Risk Summary
-    Bullets: High / Medium / Low. Omit empty lines.
+    One bullet per level that has risks, naming them, e.g. "- High: competition, congestion".
+    Skip levels with no risks.
     *Sources: section report titles used*
 
   strategic_recommendations_prompt: |
@@ -245,5 +246,6 @@ reporting:
     Bullets — evidenced risks only.
 
     ## Recommendation
-    One line: GO / CONDITIONAL GO / NO GO. Justify only with evidenced report facts.
+    One line, in this form: CONDITIONAL GO — reason one; reason two.
+    Use GO, CONDITIONAL GO or NO GO, and only reasons stated in the reports.
     *Sources: section report titles*
