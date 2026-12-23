@@ -1,21 +1,65 @@
 from unittest.mock import patch
 
+from fastapi.testclient import TestClient
+
 from app import main
 
+client = TestClient(main.app)  # runs background tasks before returning, so a job finishes inside the request
+REQUEST = {"restaurant_concept": "cafe", "investment": "1", "target_demographic": "students",
+           "local_area": "kothrud", "city": "Pune", "state": "Maharashtra"}
 
-def test_api_job_saves_research_and_records_it_in_the_report():
-    """An API run saves its research file and passes it to the report export, like the CLI."""
-    request = main.ResearchRequest(restaurant_concept="cafe", investment="1", target_demographic="students",
-                                   local_area="kothrud", city="Pune", state="Maharashtra")
-    main.research_jobs["job-1"] = {}
-    with patch.object(main, "ResearchWorkflow") as research, patch.object(main, "ReportWorkflow") as report, \
-         patch.object(main, "ReportCompiler"), \
-         patch.object(main, "save_research_results", return_value="processed_evidence/r.json") as save, \
-         patch.object(main, "export_report", return_value={"md": "", "json": ""}) as export:
-        research.return_value.run.side_effect = lambda state: state
-        report.return_value.run.side_effect = lambda state: state
-        main.execute_research("job-1", request)
 
-    assert save.call_args.args[0]["local_area"] == "kothrud"       # saved with the request's inputs
-    assert export.call_args.args[2] == "processed_evidence/r.json"  # report JSON records the file
-    assert main.research_jobs["job-1"]["status"] == "completed"
+def setup_function():
+    main.jobs.clear()
+
+
+def test_health():
+    assert client.get("/health").json() == {"status": "ok"}
+
+
+def test_home_page_is_served():
+    response = client.get("/")
+    assert response.status_code == 200
+    assert "text/html" in response.headers["content-type"]
+    assert '<form id="report-form">' in response.text
+
+
+def test_empty_field_is_rejected_before_any_paid_call():
+    with patch.object(main, "run_pipeline") as pipeline:
+        response = client.post("/reports", json={**REQUEST, "city": ""})
+    assert response.status_code == 422
+    pipeline.assert_not_called()
+
+
+def test_report_run_completes_and_can_be_downloaded(tmp_path):
+    report = tmp_path / "report.md"
+    report.write_text("# Report", encoding="utf-8")
+    with patch.object(main, "run_pipeline", return_value={"md": str(report), "json": str(report)}) as pipeline:
+        response = client.post("/reports", json=REQUEST)
+
+    assert response.status_code == 202
+    assert pipeline.call_args.args[0]["local_area"] == "kothrud"  # request fields become the pipeline state
+    report_id = response.json()["report_id"]
+    assert client.get(f"/reports/{report_id}").json()["status"] == "completed"
+    assert client.get(f"/reports/{report_id}/download").text == "# Report"
+
+
+def test_failed_run_reports_a_safe_error():
+    with patch.object(main, "run_pipeline", side_effect=RuntimeError("bad key sk-secret")):
+        report_id = client.post("/reports", json=REQUEST).json()["report_id"]
+
+    body = client.get(f"/reports/{report_id}").json()
+    assert body["status"] == "failed"
+    assert "sk-secret" not in body["error"]  # details go to the server log, not the client
+
+
+def test_second_run_is_refused_while_one_is_running():
+    main.jobs["busy"] = {"status": "running", "created_at": "", "error": None, "files": {}}
+    with patch.object(main, "run_pipeline") as pipeline:
+        response = client.post("/reports", json=REQUEST)
+    assert response.status_code == 409
+    pipeline.assert_not_called()
+
+
+def test_unknown_report_is_404():
+    assert client.get("/reports/nope").status_code == 404

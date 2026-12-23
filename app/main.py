@@ -1,181 +1,110 @@
-# app\main.py
+# app/main.py
 
-from fastapi import FastAPI, HTTPException, BackgroundTasks
-from fastapi.responses import FileResponse
-from pydantic import BaseModel
+"""HTTP API: start a feasibility report, check its status, download it.
+
+Runs the same pipeline as the command line (run_pipeline). Jobs are kept in memory, so run
+one process (--workers 1); a restart forgets jobs, but report files stay on disk.
+
+uv run uvicorn app.main:app --reload                       # development
+uv run uvicorn app.main:app --host 0.0.0.0 --port 8000     # production (one worker, jobs are in memory)
+"""
+import threading
 import uuid
-import os
-from datetime import datetime
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Literal
 
-from src.pipeline_runners.pipeline import save_research_results
-from src.workflow.research.research_workflow import ResearchWorkflow
-from src.workflow.report.report_workflow import ReportWorkflow
-from src.workflow.report.report_compiler import ReportCompiler
-from src.workflow.report.report_exporter import export_report
+from fastapi import BackgroundTasks, FastAPI, HTTPException
+from fastapi.responses import FileResponse
+from pydantic import BaseModel, Field
 
-app = FastAPI(
-    title="Restaurant Market Research API",
-    description="AI-powered market research for restaurant investments",
-    version="1.0.0",
-    docs_url="/docs",
-    redoc_url="/redoc"
-)
+from src.logging_exception.logger import logger
+from src.pipeline_runners.pipeline import run_pipeline
 
-# In-memory storage for research jobs (use Redis in production)
-research_jobs = {}
+app = FastAPI(title="Restaurant Feasibility Report API", version="1.0.0")
 
-# Pydantic models
-class ResearchRequest(BaseModel):
-    restaurant_concept: str
-    investment: str
-    target_demographic: str
-    special_note: str = ""
-    local_area: str
-    city: str
-    state: str
-    country: str = "India"
+jobs: dict[str, dict] = {}
+start_lock = threading.Lock()  # two requests at the same moment can't both start a run
+MEDIA_TYPES = {"md": "text/markdown", "json": "application/json"}
+HOME_PAGE = Path(__file__).parent / "static" / "index.html"
 
-class ResearchResponse(BaseModel):
+
+class ReportRequest(BaseModel):
+    restaurant_concept: str = Field(min_length=1, max_length=200)
+    investment: str = Field(min_length=1, max_length=50)
+    target_demographic: str = Field(min_length=1, max_length=200)
+    special_note: str = Field(default="", max_length=500)
+    local_area: str = Field(min_length=1, max_length=100)
+    city: str = Field(min_length=1, max_length=100)
+    state: str = Field(min_length=1, max_length=100)
+    country: str = Field(default="India", min_length=1, max_length=100)
+
+
+class JobStatus(BaseModel):
     report_id: str
-    status: str
-    message: str
+    status: Literal["running", "completed", "failed"]
     created_at: str
-    estimated_completion: str
+    error: str | None = None
 
-class ResearchStatus(BaseModel):
-    report_id: str
-    status: str
-    progress: str
-    current_stage: str
-    created_at: str
-    updated_at: str
 
-# Health check
-@app.get("/")
-async def root():
-    return {
-        "message": "Restaurant Market Research API", 
-        "version": "1.0.0",
-        "status": "operational"
-    }
+@app.get("/", include_in_schema=False)
+def home() -> FileResponse:
+    """The demo page: a form that calls the endpoints below from the browser."""
+    return FileResponse(HOME_PAGE)
+
 
 @app.get("/health")
-async def health_check():
-    return {"status": "healthy", "timestamp": datetime.now().isoformat()}
+def health() -> dict[str, str]:
+    return {"status": "ok"}
 
-# Research endpoints
-@app.post("/research/start", response_model=ResearchResponse)
-async def start_research(request: ResearchRequest, background_tasks: BackgroundTasks):
-    """Start a new restaurant market research analysis"""
-    
-    report_id = str(uuid.uuid4())
-    
-    research_jobs[report_id] = {
-        "status": "queued",
-        "progress": "0%",
-        "current_stage": "Initializing",
-        "request": request.model_dump(),
-        "created_at": datetime.now().isoformat(),
-        "updated_at": datetime.now().isoformat(),
-        "result": None,
-        "error": None
-    }
-    
-    # Start research in background
-    background_tasks.add_task(execute_research, report_id, request)
-    
-    return ResearchResponse(
-        report_id=report_id,
-        status="queued",
-        message="Research analysis started successfully",
-        created_at=research_jobs[report_id]["created_at"],
-        estimated_completion="5-10 minutes"
-    )
 
-@app.get("/research/status/{report_id}", response_model=ResearchStatus)
-async def get_research_status(report_id: str):
-    """Check status of research analysis"""
-    
-    if report_id not in research_jobs:
-        raise HTTPException(status_code=404, detail="Research job not found")
-    
-    job = research_jobs[report_id]
-    
-    return ResearchStatus(
-        report_id=report_id,
-        status=job["status"],
-        progress=job["progress"],
-        current_stage=job["current_stage"],
-        created_at=job["created_at"],
-        updated_at=job["updated_at"]
-    )
+@app.post("/reports", response_model=JobStatus, status_code=202)
+def start_report(request: ReportRequest, background_tasks: BackgroundTasks) -> JobStatus:
+    """Start a report. A run takes minutes and calls paid APIs, so only one runs at a time."""
+    with start_lock:
+        if any(job["status"] == "running" for job in jobs.values()):
+            raise HTTPException(status_code=409, detail="A report is already running; try again when it finishes.")
+        report_id = str(uuid.uuid4())
+        jobs[report_id] = {"status": "running", "created_at": datetime.now(timezone.utc).isoformat(),
+                           "error": None, "files": {}}
+    background_tasks.add_task(run_job, report_id, request)
+    return status_of(report_id)
+
+
+@app.get("/reports/{report_id}", response_model=JobStatus)
+def report_status(report_id: str) -> JobStatus:
+    return status_of(report_id)
+
 
 @app.get("/reports/{report_id}/download")
-async def download_report(report_id: str, format: str = "md"):
-    """Download generated research report"""
-    
-    if report_id not in research_jobs:
-        raise HTTPException(status_code=404, detail="Research job not found")
-    
-    job = research_jobs[report_id]
-    
+def download_report(report_id: str, file_format: Literal["md", "json"] = "md") -> FileResponse:
+    job = get_job(report_id)
     if job["status"] != "completed":
-        raise HTTPException(status_code=400, detail="Research not completed yet")
-    
-    if not job["result"] or "export_paths" not in job["result"]:
-        raise HTTPException(status_code=404, detail="Report files not found")
-    
-    export_paths = job["result"].get("export_paths", {})
-    
-    if format not in export_paths:
-        raise HTTPException(status_code=400, detail=f"Format {format} not available")
-    
-    file_path = export_paths[format]
-    
-    if not os.path.exists(file_path):
-        raise HTTPException(status_code=404, detail="Report file not found")
-    
-    return FileResponse(
-        path=file_path,
-        filename=f"restaurant_research_report_{report_id}.{format}",
-        media_type="application/octet-stream"
-    )
-
-# Background task function
-def set_stage(report_id: str, progress: str, stage: str) -> None:
-    """Record how far a background job has got."""
-    research_jobs[report_id].update({
-        "progress": progress,
-        "current_stage": stage,
-        "updated_at": datetime.now().isoformat(),
-    })
+        raise HTTPException(status_code=409, detail=f"Report is {job['status']}, not completed.")
+    path = Path(job["files"][file_format])
+    if not path.exists():
+        raise HTTPException(status_code=404, detail="Report file no longer exists.")
+    return FileResponse(path, filename=f"report_{report_id}.{file_format}", media_type=MEDIA_TYPES[file_format])
 
 
-def execute_research(report_id: str, request: ResearchRequest):
-    """Run research + report in the background (same steps as the CLI pipeline)."""
+def get_job(report_id: str) -> dict:
+    if report_id not in jobs:
+        raise HTTPException(status_code=404, detail="Report not found.")
+    return jobs[report_id]
+
+
+def status_of(report_id: str) -> JobStatus:
+    job = get_job(report_id)
+    return JobStatus(report_id=report_id, status=job["status"], created_at=job["created_at"], error=job["error"])
+
+
+def run_job(report_id: str, request: ReportRequest) -> None:
+    """Background task: run the pipeline and record the outcome (only the file paths are kept)."""
     try:
-        research_jobs[report_id]["status"] = "in_progress"
-        set_stage(report_id, "10%", "Building research state")
-        state = request.model_dump()  # request fields have the same names as the state's business inputs
-        state["research_results"] = {}
-        state["section_reports"] = {}
-
-        set_stage(report_id, "30%", "Conducting market research")
-        state = ResearchWorkflow().run(state)
-        research_file = save_research_results(state)  # same evidence file as command-line runs
-
-        set_stage(report_id, "70%", "Generating report sections")
-        state = ReportWorkflow().run(state)
-        final_report = ReportCompiler().compile(dict(state))
-
-        set_stage(report_id, "90%", "Exporting report")
-        state["export_paths"] = export_report(final_report, dict(state), research_file)
-
-        research_jobs[report_id]["status"] = "completed"
-        research_jobs[report_id]["result"] = dict(state)
-        set_stage(report_id, "100%", "Report generation completed")
-
-    except Exception as e:
-        research_jobs[report_id]["status"] = "failed"
-        research_jobs[report_id]["error"] = str(e)
-        set_stage(report_id, "0%", "Error occurred")
+        state = {**request.model_dump(), "research_results": {}, "section_reports": {}}
+        jobs[report_id]["files"] = run_pipeline(state)
+        jobs[report_id]["status"] = "completed"
+    except Exception:
+        logger.exception("Report run failed", report_id=report_id)  # full traceback in the server log
+        jobs[report_id]["status"] = "failed"
+        jobs[report_id]["error"] = "Report run failed; see the server log."  # no internals or keys to the client
