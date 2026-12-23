@@ -6,6 +6,7 @@ from datetime import datetime
 
 from src.configuration.config_loader import config_loader
 from src.graph_states.workflow_states import WorkflowState
+from src.logging_exception.logger import logger
 from src.workflow.research.research_workflow import ResearchWorkflow
 from src.workflow.report.report_workflow import ReportWorkflow
 from src.workflow.report.report_compiler import ReportCompiler
@@ -49,14 +50,17 @@ def save_research_results(state: WorkflowState) -> str:
     return path
 
 
-def main() -> None:
-    state = build_state()
+def run_pipeline(state: WorkflowState) -> dict[str, str]:
+    """Research → save evidence → report → compile → export. Returns the report file paths."""
     state = ResearchWorkflow().run(state)
     research_file = save_research_results(state)
-    print("Wrote", research_file)
-
+    logger.info("Research saved", file=research_file)
     state = ReportWorkflow().run(state)
-    files = export_report(ReportCompiler().compile(dict(state)), dict(state), research_file)
+    return export_report(ReportCompiler().compile(dict(state)), dict(state), research_file)
+
+
+def main() -> None:
+    files = run_pipeline(build_state())
     print("Wrote", files["md"])
     print("Wrote", files["json"])
 

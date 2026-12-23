@@ -1,136 +1,200 @@
 # evals/retrieval_golden_set.yaml
-# Golden dataset for the RAG eval: 12 single-chunk, 4 multi-chunk, 4 unanswerable questions.
+# Golden dataset for the RAG eval: 27 questions the Compliance section of a report for a
+# restaurant in Maharashtra has to answer, grouped by the section's headings
+# (see compliance_requirements_prompt). The knowledge base holds national rules plus Maharashtra.
+# 19 questions can be answered from one chunk, 8 need several (3, 4, 6, 14, 15, 20, 23, 26).
 #
 # Each fact lists every chunk that states it, with the exact words that prove it.
 #   chunk id = document-chunk_index in Qdrant (handbook, maharashtra, act)
 #   several chunks under one fact = any one of them is enough
 #   several facts = the question needs all of them
-# facts: [] means the knowledge base does not hold the answer.
-# Chunk ids change if documents are re-split; the phrases are used to find them again.
+#
+# eval_retrieval.py turns each question into a DeepEval test case; the first phrase of each
+# fact becomes the expected answer. Chunk ids are for checking by hand and change if documents
+# are re-split.
+#
+# Not in the documents, so the report must not state them: opening hours for restaurants in
+# Maharashtra (the documents give hours for shops only), a live-band licence, rooftop permission.
 
-# --- Single-chunk ---------------------------------------------------------------
+# --- Required Licences ----------------------------------------------------------
 - id: 1
   topic: licences
   question: What documents do I need to apply for an FSSAI licence?
   facts:
-    - {handbook-7: "Water Test Report"}
+    - {handbook-7: "Water Test Report", handbook-15: "water test report from an NABL accredited lab for FSSAI"}
 
 - id: 2
   topic: licences
   question: My yearly turnover will be about 50 lakh rupees. Which FSSAI licence do I need?
   facts:
-    - {handbook-6: "₹12 Lakh – ₹20 Cr"}
+    - {handbook-6: "State License ₹12 Lakh – ₹20 Cr"}
 
 - id: 3
   topic: licences
-  question: Do I still need a police Eating House licence in Maharashtra?
-  facts:
-    - {handbook-26: "Police verification still required"}
-
-- id: 4
-  topic: licences
-  question: Does my restaurant's signboard have to be in Marathi?
-  facts:
-    - {handbook-11: "Marathi signage mandatory"}
-
-- id: 5
-  topic: staffing
-  question: How much do I have to pay staff for overtime?
-  facts:
-    - {handbook-14: "double the ordinary rate"}
-
-- id: 6
-  topic: staffing
-  question: How late can women work under the Maharashtra Shops and Establishments Act?
-  facts:
-    - {maharashtra-7: "after 9.30 p.m", maharashtra-10: "after 9:30 PM"}
-
-- id: 7
-  topic: penalties
-  question: What is the fine if I don't put up my FSSAI licence where customers can see it?
-  facts:
-    - {handbook-22: "₹25,000", handbook-32: "₹25,000"}
-
-- id: 8
-  topic: penalties
-  question: What happens if I play songs in my restaurant without a music licence?
-  facts:
-    - {handbook-16: "₹50,000+"}
-
-- id: 9
-  topic: penalties
-  question: How much compensation could I owe if a customer dies from my food?
-  facts:
-    - {act-112: "not less than five lakh rupees in case of death", act-113: "not less than five lakh rupees in case of death"}
-
-- id: 10
-  topic: authorities
-  question: Which fire officer has to approve a restaurant with 40 seats?
-  facts:
-    - {handbook-5: "Asst. Divisional Officer approval"}
-
-- id: 11
-  topic: timeline
-  question: How long does it take to get a liquor licence?
-  facts:
-    - {handbook-15: "3–9 months"}
-
-- id: 12
-  topic: timeline
-  question: My restaurant manager is leaving. How soon must I report the change?
-  facts:
-    - {handbook-10: "within 15 days"}
-
-# --- Multi-chunk ----------------------------------------------------------------
-- id: 13
-  topic: licences
-  question: What does a restaurant bar licence cost in Maharashtra, and what must I have before I apply?
-  facts:
-    - {handbook-18: "₹3-6 Lakhs"}
-    - {handbook-19: "Minimum area requirement"}
-
-- id: 14
-  topic: timeline
-  question: My restaurant will have 70 seats. Which fire risk category is it, and how long does the fire NOC take?
-  facts:
-    - {handbook-5: "Seating capacity 50–100 persons"}
-    - {handbook-6: "Up to 60 days for provisional NOC"}
-
-- id: 15
-  topic: penalties
   question: Is a licence compulsory to run a food business, and what is the punishment for not having one?
   facts:
     - {act-68: "except under a licence"}
     - {act-111: "six months and also with a fine which may extend to five lakh rupees"}
 
-- id: 16
+- id: 4
+  topic: licences
+  question: How do I apply for Shops and Establishments registration, and for how long can it be renewed in Maharashtra?
+  facts:
+    - {handbook-9: "Application in Form I", handbook-26: "Submit Form I"}
+    - {maharashtra-5: "renewable for a period of up to three years", maharashtra-10: "renewed for up to three years"}
+
+- id: 5
+  topic: licences
+  question: When must a restaurant register for GST, and does selling on Zomato or Swiggy change that?
+  facts:
+    - {handbook-12: "Turnover exceeds ₹20 Lakh"}
+    - {handbook-12: "selling on Zomato/Swiggy requires GST registration", handbook-17: "Mandatory even for turnover below ₹20 Lakh if selling through aggregators"}
+
+- id: 6
+  topic: licences
+  question: Which Maharashtra-specific rules add cost or delay when opening a restaurant?
+  facts:
+    - {handbook-26: "Maharashtra Eating House License Active (Police verification still required)"}
+    - {handbook-26: "High cost, time delay (2-3 months)"}
+    - {handbook-11: "Marathi signage mandatory for trade license"}
+
+# --- Hours and Staffing ---------------------------------------------------------
+- id: 7
+  topic: staffing
+  question: What are the daily and weekly working-hour limits for staff in Maharashtra?
+  facts:
+    - {maharashtra-6: "nine hours in any day and forty-eight hours in any week", maharashtra-9: "nine hours in a day and forty-eight hours in a week"}
+
+- id: 8
+  topic: staffing
+  question: How much do I have to pay staff for overtime?
+  facts:
+    - {handbook-14: "double the ordinary rate"}
+
+- id: 9
+  topic: staffing
+  question: How late can women work under the Maharashtra Shops and Establishments Act?
+  facts:
+    - {maharashtra-7: "after 9.30 p.m", maharashtra-10: "after 9:30 PM"}
+
+- id: 10
+  topic: staffing
+  question: At how many employees do PF and ESI become compulsory for a restaurant?
+  facts:
+    - {handbook-13: "PF (EPF) 20+ employees", handbook-22: "EPF Filing 15th of next month 20+ employees", handbook-23: "EPF Filing 15th of next month 20+ employees"}
+    - {handbook-14: "ESI 10+ employees", handbook-23: "ESI Filing 15th of next month 10+ employees"}
+
+- id: 11
+  topic: staffing
+  question: How many certified Food Safety Supervisors must a restaurant have, and what is the fine without one?
+  facts:
+    - {handbook-7: "1 Certified Food Safety Supervisor for every 25 food handlers", handbook-2: "for every 25 food handlers", handbook-31: "1 staff per 25"}
+    - {handbook-31: "Fine ₹25,000- 1,00,000"}
+
+# --- Penalties ------------------------------------------------------------------
+- id: 12
+  topic: penalties
+  question: What is the fine if I don't put up my FSSAI licence where customers can see it?
+  facts:
+    - {handbook-22: "fine for non-display: ₹25,000", handbook-32: "Fine starts at ₹25,000"}
+
+- id: 13
+  topic: penalties
+  question: What happens if I play songs in my restaurant without a music licence?
+  facts:
+    - {handbook-16: "copyright infringement (₹50,000+ fine)"}
+
+- id: 14
+  topic: penalties
+  question: What is the penalty for running an unhygienic kitchen, and what happens if I ignore an improvement notice?
+  facts:
+    - {act-107: "unhygienic or unsanitary conditions, shall be liable to a penalty which may extend to one lakh rupees"}
+    - {act-72: "his licence may be suspended"}
+
+- id: 15
   topic: penalties
   question: Who should I give used cooking oil to, and what happens if it goes over the legal limit and I have no tester?
   facts:
     - {handbook-8: "government-authorized RUCO", handbook-22: "RUCO agency", handbook-26: "authorized recycler"}
     - {handbook-31: "Operational shutdown"}
 
-# --- Unanswerable ---------------------------------------------------------------
+# --- Regulatory Authorities -----------------------------------------------------
+- id: 16
+  topic: authorities
+  question: Who issues a restaurant's trade licence, what does it need, and how often is it renewed?
+  facts:
+    - {handbook-10: "Trade License Municipal Corporation Health & hygiene inspection Annual"}
+
 - id: 17
-  topic: hours
-  question: What opening and closing hours does the law allow for a restaurant in Maharashtra?
-  facts: []
-  note: Near miss. Hours are given only for shops and commercial establishments; both definitions exclude restaurants (maharashtra-2, maharashtra-3).
+  topic: authorities
+  question: Who issues the Eating House licence, and what checks does it need?
+  facts:
+    - {handbook-10: "Police Commissionerate/District Magistrate"}
+    - {handbook-10: "CCTV verification, Police verification of owner"}
 
 - id: 18
-  topic: licences
-  question: Which licence do I need for a live band in my restaurant?
-  facts: []
-  note: Near miss. PPL/IPRS is described only for recorded music (handbook-16).
+  topic: authorities
+  question: Which fire officer has to approve a restaurant with 40 seats?
+  facts:
+    - {handbook-5: "Asst. Divisional Officer approval"}
 
 - id: 19
-  topic: licences
-  question: What permission do I need to open a rooftop restaurant in Pune?
-  facts: []
-  note: Not covered in any document.
+  topic: authorities
+  question: What building document must I have before I can get a fire NOC?
+  facts:
+    - {handbook-4: "Occupancy Certificate (OC) High Mandatory for Fire NOC"}
 
+# --- Timeline -------------------------------------------------------------------
 - id: 20
-  topic: licences
-  question: How many parking spaces must a restaurant in Kothrud provide?
-  facts: []
-  note: Not covered in any document.
+  topic: timeline
+  question: My restaurant will have 70 seats. Which fire risk category is it, and how long does the fire NOC take?
+  facts:
+    - {handbook-5: "Category B (Medium Risk): Seating capacity 50–100 persons"}
+    - {handbook-6: "Up to 60 days for provisional NOC"}
+
+- id: 21
+  topic: timeline
+  question: How early before opening should I apply for the FSSAI, Shops and Establishments and GST registrations?
+  facts:
+    - {handbook-25: "Core Registrations (Apply 45 days before opening)"}
+
+- id: 22
+  topic: timeline
+  question: My restaurant manager is leaving. How soon must I report the change?
+  facts:
+    - {handbook-10: "must be reported within 15 days"}
+
+# --- Owner Checklist ------------------------------------------------------------
+- id: 23
+  topic: checklist
+  question: What compliance checks should I finish before signing a restaurant lease?
+  facts:
+    - {handbook-25: "Zoning Verification", handbook-4: "Commercial Zoning Verification"}
+    - {handbook-31: "Conduct fire audit before lease signing"}
+
+- id: 24
+  topic: checklist
+  question: What fridge and freezer temperatures must be logged every morning?
+  facts:
+    - {handbook-21: "≤4°C for refrigerators, ≤-18°C for freezers"}
+
+- id: 25
+  topic: checklist
+  question: When are a restaurant's monthly GST returns due?
+  facts:
+    - {handbook-22: "GST Filing (GSTR-1) 11th of next month"}
+    - {handbook-22: "GST Filing (GSTR-3B) 20th of next month"}
+
+# --- Investor risk and cost -----------------------------------------------------
+- id: 26
+  topic: costs
+  question: What will compliance cost a 40-seat restaurant before opening and every year after?
+  facts:
+    - {handbook-28: "₹1,28,000 - ₹2,36,500"}
+    - {handbook-29: "₹74,000 - ₹1,58,000"}
+
+- id: 27
+  topic: risk
+  question: What are food safety inspectors focusing on in 2026?
+  facts:
+    - {handbook-32: "focusing on cooking oil quality and FoSTaC compliance"}

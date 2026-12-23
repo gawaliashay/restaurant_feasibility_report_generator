@@ -107,7 +107,7 @@ Configured under `report.sections` in `src/configuration/configs.yaml`.
 | Strategic recommendations | Positioning, action plan, GO / CONDITIONAL GO / NO GO | Drafts including risk |
 
 
-The competitor table is **built in code** (`competitor_table.py`) from Google Local data, not written by the LLM: places with **20 or more** reviews and a complete listing (type, rating, reviews, price, services), most reviewed first, up to 10. Code also states the price range above the table and groups places into Budget / Mid / Premium below it; the prompt tells the LLM to copy those groups, not redo them. The LLM writes only the commentary around it and does not receive the raw place data. Citations are inline (`*Sources: …`*). Prompts instruct the model to stay on Insights (no invented market sizes or placeholder `N/A` cells).
+The competitor table is **built in code** (`competitor_table.py`) from Google Local data, not written by the LLM: places with **20 or more** reviews and a listing with type, rating, reviews and a price, most reviewed first, up to 10. Services are shown as "not listed" when Google leaves them blank, as it often does for street-food stalls. Each name links to the place's Google Maps page. Code also states the price range above the table and groups places into Budget / Mid / Premium below it; the prompt tells the LLM to copy those groups, not redo them. Under the table, code lists the review Google quotes for a place when it gives one (quoted text only, never Google's own summary line). The LLM writes only the commentary around it and does not receive the raw place data. Citations are inline (`*Sources: …`*). Prompts instruct the model to stay on Insights (no invented market sizes or placeholder `N/A` cells).
 
 ---
 
@@ -146,9 +146,8 @@ Set in `.env`: `OPENAI_API_KEY`, `TAVILY_API_KEY`, `SERPAPI_API_KEY`, `SERPAPI_E
 python -m src.rag.run_ingestion_pipeline
 python -m src.pipeline_runners.pipeline
 pytest tests/ -q
-python -m evals.validate_report
 python -m evals.eval_tools
-python -m evals.eval_retrieval          # 20 OpenAI embedding calls, far below one US cent
+python -m evals.eval_retrieval      # paid: OpenAI judge
 python -m evals.eval_generation     # paid: OpenAI judge
 ```
 
@@ -161,15 +160,16 @@ The research JSON saves the run's inputs (concept, location, …). The report JS
 | `python -m src.pipeline_runners.pipeline`                 | Full run. Writes `reports/report_*.md` and `.json`, plus `processed_evidence/research_results_*.json` |
 | `python -m src.pipeline_runners.research_pipeline_runner` | Research graph only. Writes `processed_evidence/research_results_*.json`                              |
 | `python -m src.pipeline_runners.report_pipeline_runner [research_file]` | Report + compile from the given research JSON (default: newest), using that run's saved inputs. Writes `reports/report_*.md` and `.json` |
-| `python -m evals.validate_report`                    | Checks the newest report against its data (no LLM): competitor table cells, and numbers the LLM wrote that are not in its evidence |
 | `python -m evals.eval_tools`                              | For each configured search in the newest research JSON: evidence kept, failed (with error), or empty. No API calls |
-| `python -m evals.eval_retrieval`                                | RAG retrieval on 20 labelled questions (no LLM): Recall@K, MRR, score gap, and whether each fact survives the text cut and reaches the compliance prompt. One embedding call per question |
-| `python -m evals.eval_generation`                           | DeepEval on the newest report: Faithfulness, Groundedness (G-Eval) and Answer Relevancy per evidence section, judged against the saved prompt. Uses OpenAI `gpt-4o` (paid). Dev dependency: `uv sync --group dev` |
+| `python -m evals.eval_retrieval`                                | DeepEval on the 27 golden compliance questions: Contextual Precision (ranking), Contextual Recall (coverage) and Contextual Relevancy (noise; a score, not pass/fail) of the chunks the app's Retriever returns. Uses OpenAI `gpt-4o` (paid). Dev dependency: `uv sync --group dev` |
+| `python -m evals.eval_generation`                           | DeepEval on the newest report: Faithfulness, Groundedness (G-Eval) and Answer Relevancy for all 7 sections, judged against the saved prompt. Uses OpenAI `gpt-4o` (paid). Dev dependency: `uv sync --group dev` |
 
 
 RAG ingest is not a pipeline stage: `python -m src.rag.run_ingestion_pipeline` fills Qdrant. Retrieve runs inside research (compliance).
 
-HTTP API (same workflows): `python -m app.run_api` — [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs).
+HTTP API and demo page (same pipeline): `uv run uvicorn app.main:app --reload` (development; in production drop `--reload` and run one worker).
+Open [http://127.0.0.1:8000/](http://127.0.0.1:8000/) for a form that starts a report, checks its status every 5 seconds and shows the finished report with download links. API docs: [/docs](http://127.0.0.1:8000/docs).
+Routes: `POST /reports` (202; 409 while a run is going), `GET /reports/{id}` (status), `GET /reports/{id}/download?file_format=md|json`, `GET /health`. Jobs are kept in memory, so a restart forgets them; report files stay on disk.
 
 ---
 
@@ -182,9 +182,10 @@ HTTP API (same workflows): `python -m app.run_api` — [http://127.0.0.1:8000/do
 ├── pyproject.toml                     # the package list, and pytest settings
 ├── uv.lock                            # exact versions of every package (made by uv)
 ├── .env.example                       # copy to .env and fill API keys
-├── app/                               # HTTP API (same pipeline as CLI)
-│   ├── main.py                        # FastAPI routes
-│   └── run_api.py                     # start the API server
+├── app/                               # HTTP API and demo page (same pipeline as CLI)
+│   ├── main.py                        # FastAPI routes; serves the page at /
+│   └── static/
+│       └── index.html                 # demo page: form, status checks, report view
 ├── src/                               # pipeline code
 │   ├── configuration/                 # YAML the operator edits
 │   │   ├── configs.yaml               # concept, location, tools, models, limits
@@ -232,10 +233,9 @@ HTTP API (same workflows): `python -m app.run_api` — [http://127.0.0.1:8000/do
 ├── tests/                             # unit tests (fake data, no API calls)
 ├── evals/
 │   ├── eval_tools.py                  # per-search result: kept / failed / empty (no API calls)
-│   ├── eval_retrieval.py              # RAG retrieval scores on the golden set (no LLM)
-│   ├── retrieval_golden_set.yaml      # 20 questions with the chunks that answer them
+│   ├── eval_retrieval.py              # DeepEval retrieval scores on the golden set (paid)
+│   ├── retrieval_golden_set.yaml      # 27 compliance questions with the chunks that answer them
 │   ├── eval_generation.py             # DeepEval LLM-judge scores per report section (paid)
-│   ├── validate_report.py             # check a saved report against its data (no LLM)
 │   └── common.py                      # finds the newest saved report or research file
 ├── processed_evidence/                # research_results_*.json (evidence packet)
 └── reports/                           # report_*.md and report_*.json

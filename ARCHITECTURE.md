@@ -34,6 +34,8 @@ Shared state: `src/graph_states/workflow_states.py`.
 Research merges `research_results` with `operator.or_`.  
 Report merges `section_reports` with `operator.or_`.
 
+**HTTP entry:** `app/main.py` (FastAPI) runs the same `run_pipeline(state)` as a background task. `POST /reports` checks the input with Pydantic and returns 202 with a report id; the page at `/` (`app/static/index.html`) asks `GET /reports/{id}` every 5 seconds, then loads `GET /reports/{id}/download`. Jobs are a dict in memory; a lock makes "is a run going? if not, start one" a single step, so only one paid run goes at a time (409 otherwise). A job keeps only the report file paths that `run_pipeline` returns.
+
 ---
 
 
@@ -98,9 +100,9 @@ flowchart TB
 
 
 
-`_build_prompt`: `research_section` set → Insights = the first 15 items of that section's `research_results` (research already took turns between searches, so every search is represented). `research_section: null` → Insights = the full reports of the sections in `dependencies`: risk reads the five evidence sections, strategy reads those plus risk.
+`_build_prompt`: `research_section` set → Insights = the first `limits.max_tool_results_per_section` items (20) of that section's `research_results` (research already took turns between searches, so every search is represented). `research_section: null` → Insights = the full reports of the sections in `dependencies`: risk reads the five evidence sections, strategy reads those plus risk.
 
-`competitor_table: true` (competitive section): `competitor_table.py` builds the table in code from Google Local evidence (20+ reviews, complete listings, max 10). The LLM receives the table but not the raw Google Local items, and the table is placed above its text. Code also writes the price range (caption) and Budget / Mid / Premium price groups (by the top of each price range: up to ₹600, up to ₹1,200, above).
+`competitor_table: true` (competitive section): `competitor_table.py` builds the table in code from Google Local evidence (20+ reviews; type, rating, reviews and a price with numbers; max 10). Blank services show as "not listed", and each name links to its Google Maps page. Under the table it lists the quoted review Google shows for a place (`extra.review_highlight`, set by the evidence processor only when Google's `description` is in quote marks; unquoted text is Google's own summary). The LLM receives the table but not the raw Google Local items, and the table is placed above its text. Code also writes the price range (caption) and Budget / Mid / Premium price groups (by the top of each price range: up to ₹600, up to ₹1,200, above).
 
 The owner's target customers go only into the strategy prompt, not the evidence sections, so the evidence sections describe the data rather than the owner's plan.
 
@@ -112,7 +114,7 @@ Chat LLM via `model_loader` (`defaults.analysis_llm`). Output: `ReportSectionRes
 
 ## Compiler
 
-`src/workflow/report/report_compiler.py` and `report_exporter.py`. No LLM. Successful sections only. `##` section titles; LLM headings become `###`. Executive summary from first paragraphs. Conclusion from strategy GO / CONDITIONAL GO / NO GO and numbered actions.
+`src/workflow/report/report_compiler.py` and `report_exporter.py`. No LLM. Successful sections only. `##` section titles; LLM headings become `###`. Executive summary from first paragraphs; for risk, the Overall Risk Summary bullets (`High: …; Medium: …`). Conclusion from strategy GO / CONDITIONAL GO / NO GO and numbered actions.
 
 ---
 
@@ -198,24 +200,19 @@ flowchart TD
 
 Limits: `rag_retrieval` in `configs.yaml` (`top_k`, `score_threshold`). Text length is cut once, later, by the evidence processor (`limits.max_text_per_result`). No chat LLM.
 
+Compliance sends 10 searches (`research.sections.compliance_requirements.queries.rag`), one topic each, worded like the handbook's chapters. The Shops Act search fills in `{state}` from the business case; the rest are fixed text. (An 11th, general search was tested and removed: it pushed one golden fact out of the prompt.) Searches that mix two topics match neither well. With the 20-item cap, each search keeps about 2 chunks.
+
 ---
 
 ## Evals
 
-`python -m evals.validate_report` reads the newest report and research JSON (no LLM, no API calls):
-
-1. Every competitor table cell is compared with the Google Local evidence.
-2. Every number in the five evidence sections must appear in that section's own evidence. Rounded numbers can show up as false alarms.
-
 `python -m evals.eval_tools [research_file]`: lists each configured search as OK (items kept), FAILED (error) or EMPTY. No API calls.
 
-`python -m evals.eval_retrieval`: runs the 20 questions in `evals/retrieval_golden_set.yaml` against Qdrant (no LLM, one embedding call per question). It first checks that every labelled phrase is still in its chunk.
+`python -m evals.eval_retrieval`: DeepEval. Each of the 27 golden questions in `evals/retrieval_golden_set.yaml` (what the Compliance section must answer for a restaurant in Maharashtra) becomes an `LLMTestCase`: the question is the input, its proof phrases are the expected output, and the chunks the app's `Retriever` returns are the retrieval context. Metrics: Contextual Precision (are the answer chunks ranked first?), Contextual Recall (do the chunks hold every expected fact?) and Contextual Relevancy (how much of the retrieved text is on topic?). Relevancy is low by design (four large chunks for a one-fact question), so it is a score only: its threshold is 0, so it never fails a question. Judge `gpt-4o` (paid).
 
-- Standard: Recall@K (facts found in the first K chunks) and MRR (how high the first correct chunk is).
-- Custom: score gap between questions with and without an answer in the documents.
-- App checks: does a found fact survive `limits.max_text_per_result`, and does it reach the compliance prompt in the newest research JSON? The pipeline sends its own fixed searches, not these questions.
+`python -m evals.eval_generation [report_file]`: DeepEval. For each of the 7 report sections, the saved `prompt` is the retrieval context and the section text is the output. For risk and strategy, that prompt holds the section reports they were written from. Metrics: Faithfulness, Groundedness (G-Eval) and Answer Relevancy. Faithfulness lists at most 50 facts from the prompt (`truths_extraction_limit`), because long prompts made the judge hit its 4,096-token limit. Judge `gpt-4o` (paid).
 
-`python -m evals.eval_generation [report_file]`: DeepEval. For each evidence section, the saved `prompt` is the retrieval context and the section text is the output. Metrics: Faithfulness, Groundedness (G-Eval) and Answer Relevancy. Judge `gpt-4o` (paid).
+Both run through `deepeval.evaluate()` with `ignore_errors`, so a judge error (such as an answer cut off at `max_tokens`) marks one metric and the run continues. Results are saved in `.deepeval/` (git-ignored). Number grounding is part of Groundedness. The competitor table is built in code and covered by `tests/test_competitor_table.py`.
 
 ---
 
@@ -226,7 +223,7 @@ Limits: `rag_retrieval` in `configs.yaml` (`top_k`, `score_threshold`). Text len
 | `.env` | Directory names | `REPORTS_DIRECTORY`, `PROCESSED_EVIDENCE_DIRECTORY` |
 | `configs.yaml` → `paths` | Resolved at load via `${ENV_VAR}` | `paths.reports`, `paths.processed_evidence` |
 | Runners / `export_report` | Read `paths.*`; write files | Evidence JSON (with `inputs`) + `report_*.md` / `.json` (with `research_file`, `sections` incl. prompts) |
-| `WorkflowState.export_paths` | Runtime output (not YAML) | `{"md": "...", "json": "..."}` after export; API download uses this |
+| `run_pipeline(...)` return | Runtime output (not YAML) | `{"md": "...", "json": "..."}` after export; the API keeps these per job for download |
 
 Defaults match repo layout: `processed_evidence/`, `reports/`. Change `.env` only — no code edits needed.
 
@@ -242,7 +239,7 @@ Defaults match repo layout: `processed_evidence/`, `reports/`. Change `.env` onl
 | Business and location | —              | Input                                     |
 | `research_results`    | `operator.or_` | Evidence per research section             |
 | `section_reports`     | `operator.or_` | Markdown per report section (incl. risk/strategy) |
-| `export_paths`        | —              | API download paths after export           |
+| `export_paths`        | —              | Not used (left from the old API; `run_pipeline` returns the paths) |
 
 
 Pydantic: `src/common/schemas.py`. Nodes `model_validate` then `model_dump()` into the TypedDict.

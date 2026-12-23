@@ -13,7 +13,7 @@ from typing import Any
 
 MIN_REVIEWS = 20  # fewer reviews: too new or too small to count as an established competitor
 MAX_ROWS = 10
-REQUIRED_FIELDS = ["type", "rating", "reviews", "price", "service_options"]
+REQUIRED_FIELDS = ["type", "rating", "reviews", "price"]  # services are often blank for street stalls: "not listed"
 BUDGET_MAX, MID_MAX = 600, 1200  # price groups, by the top of each place's price range (₹)
 
 
@@ -34,13 +34,19 @@ def build_competitor_table(evidence: list[dict[str, Any]]) -> str:
     ]
     for place in rows:
         extra = place["extra"]
+        name = f"[{place['title']}]({place['url']})" if place.get("url") else place["title"]  # click: Google Maps
         cells = [
-            place["title"], extra["type"], extra["rating"],
-            f"{extra['reviews']:,}", extra["price"], extra["service_options"],
+            name, extra["type"], extra["rating"],
+            f"{extra['reviews']:,}", extra["price"], extra.get("service_options") or "not listed",
         ]
         lines.append("| " + " | ".join(_cell(value) for value in cells) + " |")
 
     lines += ["", f"Price groups (top of each price range): {_price_groups(rows)}"]
+
+    highlights = [f"- {_cell(place['title'])}: {_cell(place['extra']['review_highlight'])}"
+                  for place in rows if place["extra"].get("review_highlight")]
+    if highlights:
+        lines += ["", "Reviews Google highlights:", *highlights]  # only places that have one: no empty cells
 
     if incomplete:
         busy = ", ".join(

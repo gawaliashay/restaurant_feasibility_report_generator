@@ -1,7 +1,7 @@
 import json
 from unittest.mock import patch
 
-from src.pipeline_runners import report_pipeline_runner
+from src.pipeline_runners import pipeline, report_pipeline_runner
 from src.pipeline_runners.pipeline import save_research_results
 
 
@@ -30,3 +30,18 @@ def test_report_runner_uses_the_given_research_file(tmp_path):
 
     assert export.call_args.args[2] == str(research)            # report JSON records this file
     assert workflow.return_value.run.call_args.args[0]["local_area"] == "warje"  # and its inputs
+
+
+def test_run_pipeline_saves_research_and_passes_it_to_the_export():
+    """The research file is saved and recorded in the report export (CLI and API share this)."""
+    with patch.object(pipeline, "ResearchWorkflow") as research, patch.object(pipeline, "ReportWorkflow") as report, \
+         patch.object(pipeline, "ReportCompiler"), \
+         patch.object(pipeline, "save_research_results", return_value="processed_evidence/r.json") as save, \
+         patch.object(pipeline, "export_report", return_value={"md": "r.md", "json": "r.json"}) as export:
+        research.return_value.run.side_effect = lambda state: state
+        report.return_value.run.side_effect = lambda state: state
+        files = pipeline.run_pipeline({"local_area": "kothrud"})
+
+    assert save.call_args.args[0]["local_area"] == "kothrud"       # saved with the request's inputs
+    assert export.call_args.args[2] == "processed_evidence/r.json"  # report JSON records the file
+    assert files == {"md": "r.md", "json": "r.json"}

@@ -1,7 +1,8 @@
 # evals/eval_generation.py
 
 """
-Grade each evidence-based report section with an LLM judge (DeepEval).
+Grade each report section with an LLM judge (DeepEval). Risk and strategy are graded
+against their prompt too, which holds the section reports they were written from.
 
 - Faithfulness (DeepEval default): does any claim contradict the prompt the writer LLM received?
 - Groundedness (G-Eval): is every claim actually stated in that prompt? Stricter than Faithfulness.
@@ -21,6 +22,8 @@ import sys
 os.environ.setdefault("DEEPEVAL_TELEMETRY_OPT_OUT", "YES")  # send no usage data to DeepEval
 os.environ.setdefault("DEEPEVAL_PER_ATTEMPT_TIMEOUT_SECONDS_OVERRIDE", "300")  # long prompts need slow judge calls
 
+from deepeval import evaluate
+from deepeval.evaluate import ErrorConfig
 from deepeval.metrics import AnswerRelevancyMetric, FaithfulnessMetric, GEval
 from deepeval.models import OpenAIModel
 from deepeval.test_case import LLMTestCase, SingleTurnParams
@@ -61,23 +64,24 @@ def main(path: str) -> None:
 
     print(f"SECTION CHECK (AI judge: {JUDGE_MODEL.get_model_name()}, pass mark {THRESHOLD})")
     print(f"Report checked: {path}\n")
-    for name, config in config_loader.get("report.sections", {}).items():
-        section = saved["sections"].get(name, {})
-        if not config.get("research_section") or section.get("status") != "success":
-            continue
-        case = LLMTestCase(
+    sections = saved["sections"]
+    test_cases = [
+        LLMTestCase(
             input=f"{config['title']} for a {saved['concept']} in {saved['location']}",
-            actual_output=section["report"],
-            retrieval_context=[section["prompt"]],
+            actual_output=sections[name]["report"],
+            retrieval_context=[sections[name]["prompt"]],
         )
-        print(config["title"])
-        for metric in (FaithfulnessMetric(threshold=THRESHOLD, model=JUDGE_MODEL),
-                       groundedness(),
-                       AnswerRelevancyMetric(threshold=THRESHOLD, model=JUDGE_MODEL)):
-            metric.measure(case)
-            result = "PASS" if metric.is_successful() else "FAIL"
-            print(f"  {metric.__name__:17} {metric.score:.2f}  {result}  {metric.reason}")
-        print()
+        for name, config in config_loader.get("report.sections", {}).items()
+        if sections.get(name, {}).get("status") == "success"
+    ]
+    metrics = [
+        # long prompts made the judge list facts past its 4,096-token cap (ERROR); 50 is plenty for a section
+        FaithfulnessMetric(threshold=THRESHOLD, model=JUDGE_MODEL, truths_extraction_limit=50),
+        groundedness(),
+        AnswerRelevancyMetric(threshold=THRESHOLD, model=JUDGE_MODEL),
+    ]
+    # A judge error (such as an answer cut off at max_tokens) marks that one metric as failed instead of stopping the run
+    evaluate(test_cases, metrics, error_config=ErrorConfig(ignore_errors=True))
 
 
 if __name__ == "__main__":

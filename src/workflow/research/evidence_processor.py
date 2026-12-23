@@ -51,6 +51,11 @@ class EvidenceProcessor:
             if not content:
                 continue
 
+            extra = self._get_extra(item)
+            description = str(item.get("description") or "").strip()
+            if tool_name == "google_local" and description.startswith('"'):
+                extra["review_highlight"] = description  # Google quotes a review in "…"; unquoted text is its own summary
+
             raw = {
                 "tool": tool_name,
                 "query": query,
@@ -58,7 +63,7 @@ class EvidenceProcessor:
                 "title": self._get_title(item),
                 "url": self._get_url(item),
                 "content": content[:max_text_per_result],
-                "extra": self._get_extra(item),
+                "extra": extra,
             }
             evidence.append(EvidenceItem.model_validate(raw).model_dump())
 

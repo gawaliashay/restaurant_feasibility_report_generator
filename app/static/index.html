@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Restaurant Feasibility Report</title>
+  <!-- Markdown -> HTML, then sanitised, because the report contains text from web searches -->
+  <script src="https://cdn.jsdelivr.net/npm/marked@15/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
+  <style>
+    :root {                      /* all colours in one place: swap these to change the theme */
+      --bg: #212121;             /* page */
+      --panel: #2f2f2f;          /* cards, inputs, table headers */
+      --border: #3f3f3f;
+      --text: #ececec;
+      --muted: #9b9b9b;
+      --button: #ececec;
+      --ok: #34d399;
+      --error: #f87171;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.6;
+           font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+    main { max-width: 820px; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
+    h1 { font-size: 1.75rem; font-weight: 600; margin: 0 0 .25rem; }
+    .subtitle { color: var(--muted); margin: 0 0 1.75rem; }
+
+    form { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem 1.25rem; background: var(--panel);
+           border: 1px solid var(--border); border-radius: 16px; padding: 1.5rem; }
+    label { display: flex; flex-direction: column; gap: .35rem; font-size: .85rem; color: var(--muted); }
+    .wide, button { grid-column: 1 / -1; }
+    input, textarea { background: var(--bg); color: var(--text); border: 1px solid var(--border);
+                      border-radius: 10px; padding: .65rem .8rem; font: inherit; font-size: .95rem; }
+    input:focus, textarea:focus { outline: none; border-color: #8e8e8e; }
+    textarea { resize: vertical; }
+    label small { font-size: .78rem; line-height: 1.4; }
+    button { justify-self: end; padding: .7rem 1.4rem; border: 0; border-radius: 999px;
+             background: var(--button); color: #0d0d0d; font-weight: 600; font-size: .95rem;
+             cursor: pointer; transition: opacity .15s; }
+    button:hover { opacity: .85; }
+    button:disabled { opacity: .4; cursor: wait; }
+
+    #status { margin: 1.5rem 0 .5rem; font-weight: 500; }
+    .error { color: var(--error); }
+    #downloads a { display: inline-block; color: var(--text); background: var(--panel); text-decoration: none;
+                   border: 1px solid var(--border); border-radius: 999px; padding: .4rem .9rem;
+                   margin-right: .5rem; font-size: .9rem; }
+    #downloads a:hover { background: var(--border); }
+
+    #report h1, #report h2, #report h3 { font-weight: 600; margin-top: 2rem; }
+    #report h2 { border-bottom: 1px solid var(--border); padding-bottom: .4rem; }
+    #report a { color: #8ab4f8; }
+    #report table { display: block; overflow-x: auto; border-collapse: collapse; font-size: .9rem; margin: 1rem 0; }
+    #report th, #report td { border: 1px solid var(--border); padding: .5rem .7rem; text-align: left; }
+    #report th { background: var(--panel); }
+    #report code { background: var(--panel); padding: .1rem .35rem; border-radius: 6px; }
+
+    @media (max-width: 640px) { form { grid-template-columns: 1fr; } }  /* phones: one column */
+  </style>
+</head>
+<body>
+  <main>
+  <h1>Restaurant Feasibility Report</h1>
+  <p class="subtitle">Web, maps, trends and RAG research, written up by an LLM.</p>
+
+  <form id="report-form">
+    <label>Restaurant concept <input name="restaurant_concept" value="momo" required maxlength="200">
+      <small>Use the food you sell, e.g. "vada pav": it is also the Google Maps search for competitors,
+      and extra words like "joint" can narrow it.</small></label>
+    <label>Local area <input name="local_area" value="Erandwane" required maxlength="100"></label>
+    <label>Investment <input name="investment" value="₹2000000" required maxlength="50"></label>
+    <label>City <input name="city" value="Pune" required maxlength="100"></label>
+    <label>Target customers <input name="target_demographic" value="Professionals 25-45, foodie" required maxlength="200"></label>
+    <label>State <input name="state" value="Maharashtra" required maxlength="100"></label>
+    <label class="wide">Special note (optional) <textarea name="special_note" rows="2" maxlength="500"></textarea></label>
+    <button type="submit">Generate report</button>
+  </form>
+
+  <p id="status"></p>
+  <p id="downloads"></p>
+  <article id="report"></article>
+  </main>
+
+  <script>
+    const POLL_MS = 5000;  // ask for the status every 5 seconds
+    const form = document.getElementById("report-form");
+    const button = form.querySelector("button");
+    const statusLine = document.getElementById("status");
+    const downloads = document.getElementById("downloads");
+    const report = document.getElementById("report");
+
+    function showStatus(text, isError = false) {
+      statusLine.textContent = text;
+      statusLine.className = isError ? "error" : "";
+    }
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();  // send with fetch instead of reloading the page
+      button.disabled = true;
+      downloads.innerHTML = "";
+      report.innerHTML = "";
+      try {
+        const response = await fetch("/reports", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(Object.fromEntries(new FormData(form))),
+        });
+        const job = await response.json();
+        if (response.status === 422) throw new Error("Please check the fields (only the special note is optional).");
+        if (response.status !== 202) throw new Error(job.detail);  // e.g. 409: a report is already running
+        showStatus("Researching and writing the report, this takes a few minutes...");
+        await waitForReport(job.report_id);
+      } catch (error) {
+        showStatus(error.message, true);
+      } finally {
+        button.disabled = false;
+      }
+    });
+
+    async function waitForReport(reportId) {
+      while (true) {
+        await new Promise((resolve) => setTimeout(resolve, POLL_MS));
+        const job = await (await fetch(`/reports/${reportId}`)).json();
+        if (job.status === "completed") return showReport(reportId);
+        if (job.status !== "running") throw new Error(job.error || job.detail);  // failed, or API restarted
+      }
+    }
+
+    async function showReport(reportId) {
+      const url = `/reports/${reportId}/download?file_format=`;
+      const markdown = await (await fetch(url + "md")).text();
+      showStatus("Report ready.");
+      downloads.innerHTML = `<a href="${url}md">Download Markdown</a><a href="${url}json">Download JSON</a>`;
+      if (window.marked && window.DOMPurify) {
+        report.innerHTML = DOMPurify.sanitize(marked.parse(markdown));
+      } else {
+        report.textContent = markdown;  // no internet for the CDN: show the plain text
+      }
+    }
+  </script>
+</body>
+</html>
