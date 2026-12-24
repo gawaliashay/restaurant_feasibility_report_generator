@@ -9,7 +9,6 @@ from src.workflow.research.evidence_processor import EvidenceProcessor
 from src.tools.executor import run_tool
 from src.configuration.config_loader import config_loader
 from src.graph_states.workflow_states import WorkflowState
-from src.logging_exception.custom_exception import CustomException
 from src.logging_exception.logger import logger
 
 
@@ -21,7 +20,7 @@ class ResearchSectionRunner:
         try:
             section = config_loader.get("research.sections", {}).get(section_name)
             if not section:
-                raise CustomException(f"Research section not found: {section_name}")
+                raise ValueError(f"Research section not found: {section_name}")
 
             if not section.get("enabled", True):
                 logger.info("Research section disabled", section=section_name)
@@ -55,8 +54,9 @@ class ResearchSectionRunner:
                         )
                     )
 
-            evidence = self.evidence_processor.dedupe(evidence)
+            # interleave first: a result found by two searches then keeps its best rank when dedupe drops the copy
             evidence = self.evidence_processor.interleave_by_query(evidence)
+            evidence = self.evidence_processor.dedupe(evidence)
             max_chars = config_loader.get("limits.max_evidence_chars_per_section", 2000)
             evidence = self.evidence_processor.limit_by_chars(evidence, max_chars)
 
