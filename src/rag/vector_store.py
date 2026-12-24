@@ -18,7 +18,7 @@ from langchain_qdrant import QdrantVectorStore
 from qdrant_client import QdrantClient
 from qdrant_client.models import Distance, VectorParams
 
-from src.common.model_loader import model_loader
+from src.common.model_loader import get_embeddings
 from src.configuration.config_loader import config_loader
 from src.logging_exception.logger import logger
 
@@ -28,12 +28,12 @@ class VectorStore:
 
     def __init__(self, recreate: bool = False) -> None:
         vector_config = config_loader.get("rag_vectorstores", {}).get("qdrant", {})
-        embedding_config = config_loader.get("rag_embeddings", {}).get("openai", {})
+        embedding_config = config_loader.get("rag_embeddings", {})
 
         self.collection_name = vector_config["collection_name"]
         self.vector_size = embedding_config["dimensions"]
 
-        self.embeddings = model_loader.get_embeddings()
+        self.embeddings = get_embeddings()
 
         self.client = QdrantClient(
             url=vector_config["url"],

@@ -37,11 +37,11 @@ research:
         - tavily_search
       queries:
         google_trends:
-          - "restaurants in {city},{local_area} restaurant"
+          - "restaurants in {city},{local_area} restaurant"                             # Demand Signals (generic term: concept phrases gave worldwide data)
         tavily_search:
-          - "{restaurant_concept} market demand trends {city} India"
-          - "{restaurant_concept} consumer preferences dining trends {city} India"
-          - "restaurant food delivery market trends {city} India"
+          - "{restaurant_concept} market demand trends {city} India"                    # Market Overview
+          - "{restaurant_concept} consumer preferences dining trends {city} India"      # Demand Signals
+          - "restaurant food delivery market trends {city} India"                       # Implications (dine-in vs delivery)
 
     competitive_analysis:
       enabled: true
@@ -51,10 +51,10 @@ research:
         - tavily_search
       queries:
         google_local:
-          - "{restaurant_concept} in {local_area}, {city}"
+          - "{restaurant_concept} in {local_area}, {city}"                              # competitor table (built in code)
         tavily_search:
-          - "{restaurant_concept} competitors {local_area} {city} pricing menu"
-          - "{restaurant_concept} competitors market positioning {local_area} {city}"
+          - "{restaurant_concept} competitors {local_area} {city} pricing menu"         # Pricing and Services
+          - "{restaurant_concept} competitors market positioning {local_area} {city}"   # Positioning Gaps
 
     location_analysis:
       enabled: true
@@ -64,13 +64,13 @@ research:
         - tavily_search
       queries:
         google_local:
-          - "colleges offices in {local_area}, {city}"
-          - "shopping centers in {local_area}, {city}"
-          - "Corporate companies in {local_area}, {city}"
+          - "colleges offices in {local_area}, {city}"                                  # Nearby Anchors
+          - "shopping centers in {local_area}, {city}"                                  # Nearby Anchors
+          - "Corporate companies in {local_area}, {city}"                               # Nearby Anchors
         tavily_search:
-          - "{local_area} {city} commercial residential development"
-          - "{local_area} {city} connectivity parking public transport"
-          - "{local_area} {city} footfall traffic"
+          - "{local_area} {city} markets, eateries and popular hangout spots"           # Location Assessment, Nearby Anchors
+          - "{local_area} {city} connectivity parking public transport"                 # Accessibility
+          - "{local_area} {city} footfall traffic"                                      # Accessibility, Location Assessment
 
     customer_demographics:
       enabled: true
@@ -79,8 +79,8 @@ research:
         - tavily_search
       queries:
         tavily_search:
-          - "{local_area} {city} population, income and demographics"
-          - "{local_area} {city} consumer spending dining habits food preferences"
+          - "{local_area} {city} population, income and demographics"                   # Population Profile
+          - "{local_area} {city} consumer spending dining habits food preferences"      # Key Insights, Implications
 
     compliance_requirements:
       enabled: true
@@ -89,17 +89,18 @@ research:
         - rag
       queries:
         rag:
-          # one topic per search, worded like the handbook's chapters
-          - "FSSAI licence types, eligibility and documents required"
-          - "food safety obligations and penalties for food business operators"
-          - "Shops and Establishments Act registration and working hours in {state}"
-          - "restaurant labour law compliance: wages, working hours and leave"
-          - "fire safety NOC and building approvals for restaurants"
-          - "municipal trade licence, health permit and eating house licence"
-          - "music licence and copyright rules for restaurants"
-          - "state-specific regulatory variance for restaurants"
-          - "daily and monthly compliance tasks for running a restaurant"
-          - "compliance risk assessment for restaurant investors"
+          # one topic each, worded like the official texts (no Act names: they match title chunks);
+          # 10 searches x 2 chunks fill the 20-chunk budget. Measured: 16 vs 12 target chunks.
+          - "FSSAI registration, State licence and Central licence turnover thresholds"            # Required Licenses, Timeline
+          - "licensing and registration of food business and the Designated Officer"               # Required Licenses, Authorities
+          - "responsibilities of the food business operator"                                       # Owner Checklist
+          - "penalties for sub-standard, misbranded or unsafe food and unhygienic processing"      # Penalties
+          - "punishment for carrying out a food business without licence"                          # Penalties
+          - "registration certificate or intimation to the Facilitator"                            # Required Licenses, Authorities, Timeline
+          - "maximum hours of work in a day and week and rest interval for adult workers"          # Hours and Staffing
+          - "reducing compliance for smaller establishments: registration, daily hours of work, spread-over and overtime"  # Hours, Licenses (2025 changes)
+          - "fine for contravention of the provisions of the Act by an employer"                   # Penalties
+          - "documents required for fire provisional and final No Objection Certificate"           # Required Licenses, Timeline
 
 report:
   sections:
@@ -164,17 +165,11 @@ report:
         - compliance_report
         - risk_assessment
 
-defaults:
-  analysis_llm: openai
-
 models:
-  llms:
-    openai:
-      model_name: gpt-4o-mini
-      import_path: langchain_openai.ChatOpenAI
-      api_key: ${OPENAI_API_KEY}
-      temperature: 0.3
-      max_tokens: 1024
+  llm:   # "provider:model", e.g. openai:gpt-4o; another provider needs its package (uv add langchain-anthropic) and its key in .env
+    model: "openai:gpt-4o-mini"
+    temperature: 0.3
+    max_tokens: 1024
 
 limits:   # size caps that keep LLM prompts short
   max_evidence_chars_per_section: 20500
@@ -197,12 +192,9 @@ rag_splitting:
     - ""
 
 rag_embeddings:
-  default: openai
-  openai:
-    model_name: text-embedding-3-small
-    dimensions: 1536
-    import_path: langchain_openai.OpenAIEmbeddings
-    api_key: ${OPENAI_API_KEY}
+  model_name: text-embedding-3-small
+  dimensions: 1536
+  api_key: ${OPENAI_API_KEY}
 
 rag_vectorstores:
   qdrant:
@@ -215,9 +207,13 @@ rag_retrieval:
   score_threshold: 0.3
 
 rag_sources:
+  # official sources only, one purpose each; all three source types:
+  # local copies where a file is an extract or its URL name is unclear, online PDFs and web pages where the official URL is stable
   local_pdfs:
-    - path: "${DATA_PATH}/raw/base_docs/Legal_&_Regulatory_Handbook_for_Restaurants_and_Cafés.pdf"
-  websites:
-    - url: "https://www.indiafilings.com/learn/maharashtra-shops-and-establishment-act"
+    - path: "${DATA_PATH}/raw/base_docs/FSS_Act_2006_Ch_VI_VII_IX.pdf"      # food-business duties, enforcement, penalties · Ch VI, VII, IX (pages 26-39, 43-49) of www.fssai.gov.in/docs/food-law/act-2006/Food_Safety_and_Standards_Act_2006.pdf
+    - path: "${DATA_PATH}/raw/base_docs/Maharashtra_Shops_Act_2017.pdf"     # staff and establishment rules · Maharashtra Act LXI of 2017 (gazette), cdnbbsr.s3waas.gov.in
   online_pdfs:
-    - url: "https://fssai.gov.in/docs/food-law/act-2006/Food_Safety_and_Standards_Act_2006.pdf"
+    - url: "https://www.fssai.gov.in/upload/advisories/2026/03/69c6a23234827order_27032026.pdf"   # FSSAI licence type, thresholds, validity (order of 27 Mar 2026)
+    - url: "https://prsindia.org/files/bills_acts/bills_states/maharashtra/2025/Ord8of2025MH.pdf"  # 2025 Shops Act changes: 20 workers, 10-hour day (gazette text)
+  websites:
+    - url: "https://mahafireservice.gov.in/e-fire.php"   # fire NOC process and documents (Maharashtra Fire & Emergency Services)

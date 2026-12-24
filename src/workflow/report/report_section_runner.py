@@ -5,7 +5,7 @@
 import time
 from typing import Any
 
-from src.common.model_loader import model_loader
+from src.common.model_loader import get_llm
 from src.common.schemas import ReportSectionResult
 from src.workflow.report.competitor_table import build_competitor_table
 from src.workflow.research.evidence_processor import EvidenceProcessor
@@ -22,7 +22,7 @@ _INPUT_KEYS = (
 
 class ReportSectionRunner:
     def __init__(self) -> None:
-        self.llm = model_loader.get_llm("analysis_llm")
+        self.llm = get_llm()
 
     def run(self, section_name: str, state: WorkflowState) -> dict[str, Any]:
         retry = config_loader.get("reporting.retry", {})
