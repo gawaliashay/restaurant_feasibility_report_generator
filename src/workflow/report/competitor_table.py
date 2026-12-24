@@ -90,8 +90,8 @@ def _prices(place: dict[str, Any]) -> list[int]:
 
 
 def _price_range(places: list[dict[str, Any]]) -> str:
-    """Lowest to highest price in the table, e.g. '₹200 to ₹1,600'."""
-    prices = [price for place in places for price in _prices(place)]
+    """Lowest to highest price in the table, e.g. '₹200 to ₹1,600'. Google writes 'under ₹200' as '₹1–200'."""
+    prices = [price for place in places for price in _prices(place) if price > 1]
     return f"₹{min(prices):,} to ₹{max(prices):,}"
 
 
