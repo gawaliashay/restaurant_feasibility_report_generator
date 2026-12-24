@@ -37,11 +37,11 @@ research:
         - tavily_search
       queries:
         google_trends:
-          - "restaurants in {city},{local_area} restaurant"                             # Demand Signals (generic term: concept phrases gave worldwide data)
+          - "{restaurant_concept}"                                                      # Demand Signals (concept alone: the area term always scored ~0)
         tavily_search:
-          - "{restaurant_concept} market demand trends {city} India"                    # Market Overview
+          - "{restaurant_concept} popularity {city} news"                               # Market Overview (local news; "market demand trends" gave report adverts)
           - "{restaurant_concept} consumer preferences dining trends {city} India"      # Demand Signals
-          - "restaurant food delivery market trends {city} India"                       # Implications (dine-in vs delivery)
+          - "{city} cloud kitchens and food delivery news"                              # Implications (dine-in vs delivery; "market trends" gave report adverts)
 
     competitive_analysis:
       enabled: true
@@ -53,8 +53,7 @@ research:
         google_local:
           - "{restaurant_concept} in {local_area}, {city}"                              # competitor table (built in code)
         tavily_search:
-          - "{restaurant_concept} competitors {local_area} {city} pricing menu"         # Pricing and Services
-          - "{restaurant_concept} competitors market positioning {local_area} {city}"   # Positioning Gaps
+          - "{restaurant_concept} competitors {local_area} {city} pricing menu"         # Pricing and Services, Positioning Gaps (a "market positioning" search gave off-target strategy pages)
 
     location_analysis:
       enabled: true
@@ -69,8 +68,7 @@ research:
           - "Corporate companies in {local_area}, {city}"                               # Nearby Anchors
         tavily_search:
           - "{local_area} {city} markets, eateries and popular hangout spots"           # Location Assessment, Nearby Anchors
-          - "{local_area} {city} connectivity parking public transport"                 # Accessibility
-          - "{local_area} {city} footfall traffic"                                      # Accessibility, Location Assessment
+          - "{local_area} {city} connectivity parking public transport"                 # Accessibility (a "footfall traffic" search gave property ads and city-wide news)
 
     customer_demographics:
       enabled: true

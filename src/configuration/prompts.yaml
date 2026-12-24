@@ -42,7 +42,7 @@ reporting:
     Demand for this cuisine/format here, or India if that is all Insights give.
 
     ## Demand Signals
-    Bullets. Trends: pattern, typical range, date span — not every week. Other local demand facts.
+    Bullets. Trends: whether interest rose, fell or stayed flat (first-half vs second-half average), typical range, date span — not every week. Other local demand facts.
     Do not treat frozen-food or nationwide TAM as local demand for this concept.
 
     ## Implications for Opening
@@ -68,14 +68,15 @@ reporting:
     Name only competitors that are in the table; use the count and price range stated above the table.
 
     ## Competitor Landscape
-    Short prose: how many competitors the table shows, their price range, common services, standouts.
+    Short prose: how many competitors the table shows, their price range, standouts.
     Mention owner-priority services (e.g. bar) only if the table/Insights show them.
 
     ## Pricing and Services
-    Bullets: copy the price groups stated below the table (do not regroup); dominant services from its Services column.
+    Bullets: copy the price groups stated below the table (do not regroup); name services shown in the Services column, without counting them.
 
     ## Positioning Gaps
     Bullets — only gaps the table/Insights prove.
+    A service shown for any place in the table is not a gap.
     Do not infer that competitors lack rooftop, liquor, or live music from silence.
 
   location_analysis_prompt: |
