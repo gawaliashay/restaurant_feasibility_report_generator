@@ -1,200 +1,202 @@
 # evals/retrieval_golden_set.yaml
-# Golden dataset for the RAG eval: 27 questions the Compliance section of a report for a
+# Golden dataset for the RAG eval: 26 questions the Compliance section of a report for a
 # restaurant in Maharashtra has to answer, grouped by the section's headings
 # (see compliance_requirements_prompt). The knowledge base holds national rules plus Maharashtra.
-# 19 questions can be answered from one chunk, 8 need several (3, 4, 6, 14, 15, 20, 23, 26).
+# 10 questions need one fact (1, 8, 9, 11, 16, 17, 18, 20, 23, 24), 16 need several.
 #
 # Each fact lists every chunk that states it, with the exact words that prove it.
-#   chunk id = document-chunk_index in Qdrant (handbook, maharashtra, act)
+#   chunk id = document-chunk_index in Qdrant:
+#     fss   = FSS_Act_2006_Ch_VI_VII_IX.pdf         shops = Maharashtra_Shops_Act_2017.pdf
+#     faq   = FSSAI order 27.03.2026 (FAQ)          ord   = Maharashtra Ordinance VIII of 2025
+#     fire  = mahafireservice.gov.in E-Approval page
 #   several chunks under one fact = any one of them is enough
 #   several facts = the question needs all of them
+# Where the 2025 Ordinance changed a Shops Act value, the expected answer is the amended value.
 #
 # eval_retrieval.py turns each question into a DeepEval test case; the first phrase of each
 # fact becomes the expected answer. Chunk ids are for checking by hand and change if documents
 # are re-split.
 #
-# Not in the documents, so the report must not state them: opening hours for restaurants in
-# Maharashtra (the documents give hours for shops only), a live-band licence, rooftop permission.
+# Not in the documents, so the report must not state them: GST, municipal trade licence, police
+# eating-house licence, music licence, PF/ESI, liquor licence, restaurant opening hours, fire
+# seat-count categories.
 
 # --- Required Licences ----------------------------------------------------------
 - id: 1
   topic: licences
-  question: What documents do I need to apply for an FSSAI licence?
+  question: My yearly turnover will be about 50 lakh rupees. Which FSSAI licence or registration do I need?
   facts:
-    - {handbook-7: "Water Test Report", handbook-15: "water test report from an NABL accredited lab for FSSAI"}
+    - {faq-3: "Registration|Up to₹1.5 crore"}
 
 - id: 2
   topic: licences
-  question: My yearly turnover will be about 50 lakh rupees. Which FSSAI licence do I need?
+  question: What turnover limits decide FSSAI registration, a State licence or a Central licence?
   facts:
-    - {handbook-6: "State License ₹12 Lakh – ₹20 Cr"}
+    - {faq-3: "Registration|Up to₹1.5 crore"}
+    - {faq-3: "State License|Above₹1.5 crore and up to₹50 crore"}
+    - {faq-3: "Central License|Above₹50 crore"}
 
 - id: 3
   topic: licences
   question: Is a licence compulsory to run a food business, and what is the punishment for not having one?
   facts:
-    - {act-68: "except under a licence"}
-    - {act-111: "six months and also with a fine which may extend to five lakh rupees"}
+    - {fss-10: "No person shall commence or carry on any food business except under a licence"}
+    - {fss-46: "imprisonment for a term which may extend to six months and also with a fine which may extend to five lakh rupees"}
 
 - id: 4
   topic: licences
-  question: How do I apply for Shops and Establishments registration, and for how long can it be renewed in Maharashtra?
+  question: Whom do I apply to for an FSSAI licence, and what if it is not issued in time?
   facts:
-    - {handbook-9: "Application in Form I", handbook-26: "Submit Form I"}
-    - {maharashtra-5: "renewable for a period of up to three years", maharashtra-10: "renewed for up to three years"}
+    - {fss-11: "application for grant of a licence to the Designated Officer"}
+    - {fss-11: "if a licence is not issued within two months from the date of making the application"}
 
 - id: 5
   topic: licences
-  question: When must a restaurant register for GST, and does selling on Zomato or Swiggy change that?
+  question: Does a restaurant need Shops and Establishments registration in Maharashtra, and from how many workers?
   facts:
-    - {handbook-12: "Turnover exceeds ₹20 Lakh"}
-    - {handbook-12: "selling on Zomato/Swiggy requires GST registration", handbook-17: "Mandatory even for turnover below ₹20 Lakh if selling through aggregators"}
+    - {shops-4: "restaurant, eating house"}
+    - {ord-6: "increase threshold limit of 10 or more employees to 20 or more employees"}
+    - {ord-7: "only need to provide an intimation of their business"}
 
 - id: 6
   topic: licences
-  question: Which Maharashtra-specific rules add cost or delay when opening a restaurant?
+  question: How soon after opening must I apply for Shops and Establishments registration, and to whom?
   facts:
-    - {handbook-26: "Maharashtra Eating House License Active (Police verification still required)"}
-    - {handbook-26: "High cost, time delay (2-3 months)"}
-    - {handbook-11: "Marathi signage mandatory for trade license"}
+    - {shops-13: "Within a period of sixty days"}
+    - {shops-13: "registration to the Facilitator of the local area concerned"}
+
+- id: 7
+  topic: licences
+  question: What documents do I need to apply for a provisional fire NOC in Maharashtra?
+  facts:
+    - {fire-1: "Application from the Individual/Company/ Society on letterhead"}
+    - {fire-2: "Two set of all architectural drawings in metric system"}
+
+- id: 8
+  topic: licences
+  question: My building already has an Occupancy Certificate. What must I submit for fire approval?
+  facts:
+    - {fire-4: "Fire Approval and occupancy certificate issued by concern planning authority"}
 
 # --- Hours and Staffing ---------------------------------------------------------
-- id: 7
+- id: 9
   topic: staffing
   question: What are the daily and weekly working-hour limits for staff in Maharashtra?
   facts:
-    - {maharashtra-6: "nine hours in any day and forty-eight hours in any week", maharashtra-9: "nine hours in a day and forty-eight hours in a week"}
-
-- id: 8
-  topic: staffing
-  question: How much do I have to pay staff for overtime?
-  facts:
-    - {handbook-14: "double the ordinary rate"}
-
-- id: 9
-  topic: staffing
-  question: How late can women work under the Maharashtra Shops and Establishments Act?
-  facts:
-    - {maharashtra-7: "after 9.30 p.m", maharashtra-10: "after 9:30 PM"}
+    - {ord-7: "from the existing nine hours upto ten hours, inclusive of rest intervals, subject to a maximum of forty- eight hours in any week"}
 
 - id: 10
   topic: staffing
-  question: At how many employees do PF and ESI become compulsory for a restaurant?
+  question: How long can staff work continuously before a break, and how long must the break be?
   facts:
-    - {handbook-13: "PF (EPF) 20+ employees", handbook-22: "EPF Filing 15th of next month 20+ employees", handbook-23: "EPF Filing 15th of next month 20+ employees"}
-    - {handbook-14: "ESI 10+ employees", handbook-23: "ESI Filing 15th of next month 10+ employees"}
+    - {ord-7: "from five to six hours"}
+    - {shops-21: "a break of not less than half an hour"}
 
 - id: 11
   topic: staffing
-  question: How many certified Food Safety Supervisors must a restaurant have, and what is the fine without one?
+  question: What is the maximum spread-over of a worker's day?
   facts:
-    - {handbook-7: "1 Certified Food Safety Supervisor for every 25 food handlers", handbook-2: "for every 25 food handlers", handbook-31: "1 staff per 25"}
-    - {handbook-31: "Fine ₹25,000- 1,00,000"}
+    - {ord-4: "shall not exceed twelve hours in any day", ord-7: "to twelve hours in a day"}
 
-# --- Penalties ------------------------------------------------------------------
 - id: 12
-  topic: penalties
-  question: What is the fine if I don't put up my FSSAI licence where customers can see it?
+  topic: staffing
+  question: How much do I have to pay staff for overtime, and how many overtime hours are allowed?
   facts:
-    - {handbook-22: "fine for non-display: ₹25,000", handbook-32: "Fine starts at ₹25,000"}
+    - {shops-23: "overtime work, wages at the rate of twice his ordinary rate of wages"}
+    - {ord-8: "from 125 hours to 144 hours", ord-4: "one hundred and forty-four hours"}
 
 - id: 13
-  topic: penalties
-  question: What happens if I play songs in my restaurant without a music licence?
+  topic: staffing
+  question: Can women staff work after 9.30 pm, and on what conditions?
   facts:
-    - {handbook-16: "copyright infringement (₹50,000+ fine)"}
+    - {shops-21: "between the hours of 7 a.m. and 9-30 p.m."}
+    - {shops-22: "adequate protection of their dignity, honour and safety"}
 
 - id: 14
+  topic: staffing
+  question: What weekly holiday must staff get, and what is the pay if they work on it?
+  facts:
+    - {shops-24: "weekly holiday of at least twenty-four consecutive hours of rest"}
+    - {shops-24: "work on a day of his rest, he shall be entitled to wages at the rate of twice his ordinary rate of wages"}
+
+# --- Penalties ------------------------------------------------------------------
+- id: 15
   topic: penalties
   question: What is the penalty for running an unhygienic kitchen, and what happens if I ignore an improvement notice?
   facts:
-    - {act-107: "unhygienic or unsanitary conditions, shall be liable to a penalty which may extend to one lakh rupees"}
-    - {act-72: "his licence may be suspended"}
+    - {fss-42: "under unhygienic or unsanitary conditions, shall be liable to a penalty which may extend to one lakh rupees"}
+    - {fss-14: "his licence may be suspended"}
 
-- id: 15
-  topic: penalties
-  question: Who should I give used cooking oil to, and what happens if it goes over the legal limit and I have no tester?
-  facts:
-    - {handbook-8: "government-authorized RUCO", handbook-22: "RUCO agency", handbook-26: "authorized recycler"}
-    - {handbook-31: "Operational shutdown"}
-
-# --- Regulatory Authorities -----------------------------------------------------
 - id: 16
-  topic: authorities
-  question: Who issues a restaurant's trade licence, what does it need, and how often is it renewed?
+  topic: penalties
+  question: What is the penalty for selling sub-standard food?
   facts:
-    - {handbook-10: "Trade License Municipal Corporation Health & hygiene inspection Annual"}
+    - {fss-39: "sub-standard, shall be liable to a penalty which may extend to five lakh rupees"}
 
 - id: 17
-  topic: authorities
-  question: Who issues the Eating House licence, and what checks does it need?
+  topic: penalties
+  question: What is the penalty if I do not follow the directions of a Food Safety Officer?
   facts:
-    - {handbook-10: "Police Commissionerate/District Magistrate"}
-    - {handbook-10: "CCTV verification, Police verification of owner"}
+    - {fss-41: "as directed by the Food Safety Officer, he shall be liable to a penalty which may extend to two lakh rupees"}
 
 - id: 18
-  topic: authorities
-  question: Which fire officer has to approve a restaurant with 40 seats?
+  topic: penalties
+  question: What is the punishment for selling unsafe food that does not injure anyone?
   facts:
-    - {handbook-5: "Asst. Divisional Officer approval"}
+    - {fss-43: "does not result in injury, with imprisonment for a term which may extend to six months and also with fine which may extend to one lakh rupees"}
 
 - id: 19
-  topic: authorities
-  question: What building document must I have before I can get a fire NOC?
+  topic: penalties
+  question: What fine can an employer get for breaking the Shops and Establishments Act, and for a repeat offence?
   facts:
-    - {handbook-4: "Occupancy Certificate (OC) High Mandatory for Fire NOC"}
+    - {shops-38: "punishable with fine which may extend to one lakh rupees"}
+    - {shops-39: "on a subsequent conviction with fine which may extend to two lakh rupees"}
 
-# --- Timeline -------------------------------------------------------------------
 - id: 20
-  topic: timeline
-  question: My restaurant will have 70 seats. Which fire risk category is it, and how long does the fire NOC take?
+  topic: penalties
+  question: What is the punishment if breaking the Shops and Establishments Act causes a worker's serious injury or death?
   facts:
-    - {handbook-5: "Category B (Medium Risk): Seating capacity 50–100 persons"}
-    - {handbook-6: "Up to 60 days for provisional NOC"}
+    - {shops-39: "imprisonment which may extend to six months, or with fine which shall not be less than two lakh rupees"}
 
+# --- Regulatory Authorities -----------------------------------------------------
 - id: 21
-  topic: timeline
-  question: How early before opening should I apply for the FSSAI, Shops and Establishments and GST registrations?
+  topic: authorities
+  question: Which officer issues or cancels FSSAI licences in my district?
   facts:
-    - {handbook-25: "Core Registrations (Apply 45 days before opening)"}
+    - {fss-23: "There shall be a Designated Officer for each district"}
+    - {fss-23: "to issue or cancel licence of food business operators"}
 
 - id: 22
-  topic: timeline
-  question: My restaurant manager is leaving. How soon must I report the change?
+  topic: authorities
+  question: Who registers and inspects establishments under the Maharashtra Shops and Establishments Act?
   facts:
-    - {handbook-10: "must be reported within 15 days"}
+    - {shops-14: "the Facilitator shall, register the establishment"}
+    - {shops-35: "inspect the establishment in accordance with the scheme for inspection"}
 
-# --- Owner Checklist ------------------------------------------------------------
 - id: 23
-  topic: checklist
-  question: What compliance checks should I finish before signing a restaurant lease?
+  topic: authorities
+  question: Who certifies fire safety for the final fire NOC?
   facts:
-    - {handbook-25: "Zoning Verification", handbook-4: "Commercial Zoning Verification"}
-    - {handbook-31: "Conduct fire audit before lease signing"}
+    - {fire-8: "Licence Agency approved by Director, Maharashtra Fire & Emergency Services OR by The Chief Fire Officer of Local Authority"}
 
+# --- Timeline -------------------------------------------------------------------
 - id: 24
-  topic: checklist
-  question: What fridge and freezer temperatures must be logged every morning?
+  topic: timeline
+  question: How long does a provisional fire NOC take?
   facts:
-    - {handbook-21: "≤4°C for refrigerators, ≤-18°C for freezers"}
+    - {fire-5: "Provisional NOC issued within 7 working days"}
 
 - id: 25
-  topic: checklist
-  question: When are a restaurant's monthly GST returns due?
+  topic: timeline
+  question: How long is an FSSAI licence valid, and do I have to renew it?
   facts:
-    - {handbook-22: "GST Filing (GSTR-1) 11th of next month"}
-    - {handbook-22: "GST Filing (GSTR-3B) 20th of next month"}
+    - {faq-4: "they will remain valid, unless suspended, cancelled or surrendered"}
+    - {faq-4: "FBOs are not required to renew their Licenses/ Registrations"}
 
-# --- Investor risk and cost -----------------------------------------------------
+# --- Owner Checklist ------------------------------------------------------------
 - id: 26
-  topic: costs
-  question: What will compliance cost a 40-seat restaurant before opening and every year after?
+  topic: checklist
+  question: What are my main duties as a food business operator, including for staff health?
   facts:
-    - {handbook-28: "₹1,28,000 - ₹2,36,500"}
-    - {handbook-29: "₹74,000 - ₹1,58,000"}
-
-- id: 27
-  topic: risk
-  question: What are food safety inspectors focusing on in 2026?
-  facts:
-    - {handbook-32: "focusing on cooking oil quality and FoSTaC compliance"}
+    - {fss-1: "articles of food satisfy the requirements of this Act"}
+    - {fss-2: "No food business operator shall employ any person who is suffering from infectious, contagious or loathsome disease"}
