@@ -68,7 +68,7 @@ Each node:
 1. Formats YAML query templates from state.
 2. Calls `run_tool` (tool pipeline below).
 3. Normalizes with `EvidenceProcessor` into `EvidenceItem` dicts.
-4. Dedupes, then interleaves by search query (searches take turns, best score first) so the `limits` character cap cannot drop a whole search.
+4. Interleaves by search query (searches take turns, best score first), then dedupes, so a result found by two searches keeps its best rank and the `limits` character cap cannot drop a whole search.
 5. Returns `{ research_results: { section_name: result } }`. Failed searches are in the result's `errors`.
 
 ---
@@ -106,7 +106,7 @@ flowchart TB
 
 The owner's target customers go only into the strategy prompt, not the evidence sections, so the evidence sections describe the data rather than the owner's plan.
 
-Chat LLM via `model_loader` (`defaults.analysis_llm`). Output: `ReportSectionResult`. Retry: `reporting.retry`.
+Chat LLM via `model_loader.get_llm()`: LangChain `init_chat_model` with `models.llm.model` ("provider:model", default `openai:gpt-4o-mini`). Output: `ReportSectionResult`. Retry: `reporting.retry`.
 
 ---
 
@@ -182,25 +182,26 @@ flowchart LR
     E --> Q[(Qdrant collection)]
 ```
 
+Parser: PyMuPDF for every PDF. Tables found on a page (`page.find_tables()`) are written as Markdown rows in reading order, so a table's cells stay paired.
 
+Knowledge base (133 chunks), official sources only, one purpose each: FSS Act 2006 Ch. VI, VII, IX and Maharashtra Shops and Establishments Act 2017 (local PDFs); FSSAI order of 27 Mar 2026 on licensing reforms and Maharashtra Ordinance VIII of 2025 (online PDFs); Maharashtra Fire & Emergency Services E-Approval page (website). National law plus Maharashtra only: city licences (municipal trade licence, police eating-house licence) are not in it, so the report only names who issues them.
 
 Collection: `rag_vectorstores.qdrant.collection_name`.
 
 ### Retrieve
 
-**Files:** `src/tools/rag_search.py` → `src/rag/retriever.py` → `vector_store`
+**Files:** `src/tools/rag_search.py` → `vector_store`
 
 ```mermaid
 flowchart TD
     Q[query] --> C[rag_search]
-    C --> R[Retriever.retrieve]
-    R --> V["vector_store.search(top_k, score_threshold)"]
-    V --> OUT[RetrievedChunk list]
+    C --> V["vector_store.search(top_k, score_threshold)"]
+    V --> OUT["chunks: text, score, document_name, chunk_index"]
 ```
 
 Limits: `rag_retrieval` in `configs.yaml` (`top_k`, `score_threshold`). Text length is cut once, later, by the evidence processor (`limits.max_text_per_result`). No chat LLM.
 
-Compliance sends 10 searches (`research.sections.compliance_requirements.queries.rag`), one topic each, worded like the handbook's chapters. The Shops Act search fills in `{state}` from the business case; the rest are fixed text. (An 11th, general search was tested and removed: it pushed one golden fact out of the prompt.) Searches that mix two topics match neither well. With the 20-item cap, each search keeps about 2 chunks.
+Compliance sends 10 searches (`research.sections.compliance_requirements.queries.rag`), one topic each, worded like the official texts. They contain no Act names or `{state}`, because those matched title and masthead chunks. Searches that mix two topics match neither well. With the 20-item cap, each search keeps about 2 chunks, so an 11th search would starve the last ones.
 
 ---
 
@@ -208,7 +209,7 @@ Compliance sends 10 searches (`research.sections.compliance_requirements.queries
 
 `python -m evals.eval_tools [research_file]`: lists each configured search as OK (items kept), FAILED (error) or EMPTY. No API calls.
 
-`python -m evals.eval_retrieval`: DeepEval. Each of the 27 golden questions in `evals/retrieval_golden_set.yaml` (what the Compliance section must answer for a restaurant in Maharashtra) becomes an `LLMTestCase`: the question is the input, its proof phrases are the expected output, and the chunks the app's `Retriever` returns are the retrieval context. Metrics: Contextual Precision (are the answer chunks ranked first?), Contextual Recall (do the chunks hold every expected fact?) and Contextual Relevancy (how much of the retrieved text is on topic?). Relevancy is low by design (four large chunks for a one-fact question), so it is a score only: its threshold is 0, so it never fails a question. Judge `gpt-4o` (paid).
+`python -m evals.eval_retrieval`: DeepEval. Each of the 26 golden questions in `evals/retrieval_golden_set.yaml` (what the Compliance section must answer for a restaurant in Maharashtra, built from the current official sources; where the 2025 Ordinance changed a value, the amended value is expected) becomes an `LLMTestCase`: the question is the input, its proof phrases are the expected output, and the chunks the app's `rag_search` returns are the retrieval context. Metrics: Contextual Precision (are the answer chunks ranked first?), Contextual Recall (do the chunks hold every expected fact?) and Contextual Relevancy (how much of the retrieved text is on topic?). Relevancy is low by design (four large chunks for a one-fact question), so it is a score only: its threshold is 0, so it never fails a question. Judge `gpt-4o` (paid).
 
 `python -m evals.eval_generation [report_file]`: DeepEval. For each of the 7 report sections, the saved `prompt` is the retrieval context and the section text is the output. For risk and strategy, that prompt holds the section reports they were written from. Metrics: Faithfulness, Groundedness (G-Eval) and Answer Relevancy. Faithfulness lists at most 50 facts from the prompt (`truths_extraction_limit`), because long prompts made the judge hit its 4,096-token limit. Judge `gpt-4o` (paid).
 
@@ -239,7 +240,6 @@ Defaults match repo layout: `processed_evidence/`, `reports/`. Change `.env` onl
 | Business and location | —              | Input                                     |
 | `research_results`    | `operator.or_` | Evidence per research section             |
 | `section_reports`     | `operator.or_` | Markdown per report section (incl. risk/strategy) |
-| `export_paths`        | —              | Not used (left from the old API; `run_pipeline` returns the paths) |
 
 
 Pydantic: `src/common/schemas.py`. Nodes `model_validate` then `model_dump()` into the TypedDict.
