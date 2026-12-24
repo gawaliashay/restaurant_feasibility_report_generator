@@ -203,3 +203,13 @@ def test_every_search_survives_the_size_limit():
     kept = EvidenceProcessor.limit_by_chars(EvidenceProcessor.interleave_by_query(evidence), 6000)
 
     assert {item["query"] for item in kept} == {"traffic", "colleges", "malls", "companies"}
+
+
+def test_shared_result_keeps_its_best_rank_when_interleaved_before_dedupe():
+    """A chunk ranked 2nd by one search and 3rd by another must survive a 3-item budget."""
+    item = lambda query, content, score: {"tool": "rag", "query": query, "source": "act.pdf", "title": "",
+                                          "url": "", "content": content, "extra": {"score": score}}
+    evidence = [item("A", "a1", 0.90), item("A", "a2", 0.80), item("A", "shared", 0.40),
+                item("B", "b1", 0.95), item("B", "shared", 0.90)]
+    kept = EvidenceProcessor.dedupe(EvidenceProcessor.interleave_by_query(evidence))[:3]
+    assert [i["content"] for i in kept] == ["b1", "a1", "shared"]

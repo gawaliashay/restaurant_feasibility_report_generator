@@ -10,7 +10,7 @@ Grade RAG retrieval with an LLM judge (DeepEval) on questions with known answers
   pass/fail: 4 large chunks per question keep it low by design.
 
 Only questions with an answer are graded, because the metrics need an expected answer.
-Chunks come from the app's own Retriever, so top_k and the minimum score come from configs.yaml.
+Chunks come from the app's own RAG tool (rag_search), so top_k and the minimum score come from configs.yaml.
 
 Paid: a few judge calls per question, about $0.50 per run with gpt-4o.
 
@@ -29,7 +29,7 @@ from deepeval.metrics import ContextualPrecisionMetric, ContextualRecallMetric, 
 from deepeval.models import OpenAIModel
 from deepeval.test_case import LLMTestCase
 
-from src.rag.retriever import get_retriever  # also loads OPENAI_API_KEY from .env
+from src.tools.rag_search import rag_search  # the app's own RAG tool; also loads OPENAI_API_KEY from .env
 
 QUESTIONS_FILE = "evals/retrieval_golden_set.yaml"
 JUDGE_MODEL = OpenAIModel(model="gpt-4o", generation_kwargs={"max_tokens": 4096})  # same judge as eval_generation
@@ -46,13 +46,12 @@ def main() -> None:
     """Retrieve chunks for every answerable question and grade them with DeepEval."""
     with open(QUESTIONS_FILE, encoding="utf-8") as f:
         questions = yaml.safe_load(f)
-    retriever = get_retriever()
 
     test_cases = [
         LLMTestCase(
             input=question["question"],
             expected_output=expected_answer(question["facts"]),
-            retrieval_context=[chunk.text for chunk in retriever.retrieve(question["question"])],
+            retrieval_context=[chunk["text"] for chunk in rag_search(question["question"])],
         )
         for question in questions if question["facts"]
     ]

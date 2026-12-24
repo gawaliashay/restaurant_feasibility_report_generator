@@ -38,11 +38,11 @@ You set concept, neighbourhood, city, and investment. The document answers, in o
 
 | In the report   | Real data                                                    | Why it helps the owner                                                    |
 | --------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------- |
-| Market          | Search + Google Trends for this cuisine / this city          | See if interest is real and steady, not a national “F&B is growing” claim |
+| Market          | Google Trends for this cuisine (India) + local news for this city | See if interest is real and rising or falling, not a national “F&B is growing” claim |
 | Competitors     | Google Local: nearby restaurants with type, rating, review count, price, services | See who already owns the street before you copy a menu or a ticket        |
 | Location        | Google Local (colleges, malls, companies nearby) + web search: access, traffic | Check whether customers can actually reach the site                       |
 | Demographics    | Local population and spend signals from web sources          | Match hours and menu to who lives and works nearby                        |
-| Compliance      | Official FSSAI / shops text from the RAG store               | Know licenses, hours, and penalties before rent starts                    |
+| Compliance      | Official FSSAI, Maharashtra Shops Act and fire-service text from the RAG store | Know licenses, hours, and penalties before rent starts      |
 | Risk + strategy | Built from the sections above                                | Plain list of what can fail, then GO / CONDITIONAL GO / NO GO             |
 
 
@@ -56,7 +56,7 @@ How the graphs, tools, and RAG are wired: **[ARCHITECTURE.md](ARCHITECTURE.md)**
 
 Evidence first, then writing, then a document. RAG is **one tool** (compliance retrieve), not the whole product.
 
-**1. Research (no chat LLM).** Five sections in parallel: market, competitive, location, demographics, compliance. Tools and queries live in `configs.yaml`. Tavily, Google Local, Google Trends, and RAG return raw results, then `EvidenceItem` records (source, title, content, Google Local type/rating/reviews/price/services), deduped, interleaved so every search keeps a share, and capped. Google Trends values are labelled `search interest N/100` so the LLM does not read them as counts.
+**1. Research (no chat LLM).** Five sections in parallel: market, competitive, location, demographics, compliance. Tools and queries live in `configs.yaml`. Tavily, Google Local, Google Trends, and RAG return raw results, then `EvidenceItem` records (source, title, content, Google Local type/rating/reviews/price/services), interleaved so every search keeps a share, deduped, and capped. Google Trends is summarised per term (average, range, first vs second half) and labelled a 0-100 score, so the LLM does not read it as a count.
 
 **2. Report (chat LLM per section).** A LangGraph DAG writes Markdown from Insights only. Market through compliance can run together. **Risk** waits on those drafts. **Strategy** waits on risk. Risk and strategy do not re-query tools.
 
@@ -131,7 +131,7 @@ Compliance ingest (`python -m src.rag.run_ingestion_pipeline`) loads `rag_source
 
 ## Quick start
 
-Python **3.13+**. Install [uv](https://docs.astral.sh/uv/) first. API keys: OpenAI (or switch `defaults.analysis_llm`), Tavily, SerpAPI, Qdrant. LangSmith is optional (tracing, including per-tool timing).
+Python **3.13+**. Install [uv](https://docs.astral.sh/uv/) first. API keys: OpenAI (or another provider via `models.llm.model`, e.g. `anthropic:...`), Tavily, SerpAPI, Qdrant. LangSmith is optional (tracing, including per-tool timing).
 
 ```bash
 uv sync                    # creates .venv; installs the exact versions in uv.lock (incl. pytest, deepeval)
@@ -161,7 +161,7 @@ The research JSON saves the run's inputs (concept, location, …). The report JS
 | `python -m src.pipeline_runners.research_pipeline_runner` | Research graph only. Writes `processed_evidence/research_results_*.json`                              |
 | `python -m src.pipeline_runners.report_pipeline_runner [research_file]` | Report + compile from the given research JSON (default: newest), using that run's saved inputs. Writes `reports/report_*.md` and `.json` |
 | `python -m evals.eval_tools`                              | For each configured search in the newest research JSON: evidence kept, failed (with error), or empty. No API calls |
-| `python -m evals.eval_retrieval`                                | DeepEval on the 27 golden compliance questions: Contextual Precision (ranking), Contextual Recall (coverage) and Contextual Relevancy (noise; a score, not pass/fail) of the chunks the app's Retriever returns. Uses OpenAI `gpt-4o` (paid). Dev dependency: `uv sync --group dev` |
+| `python -m evals.eval_retrieval`                                | DeepEval on the 26 golden compliance questions: Contextual Precision (ranking), Contextual Recall (coverage) and Contextual Relevancy (noise; a score, not pass/fail) of the chunks the app's `rag_search` returns. Uses OpenAI `gpt-4o` (paid). Dev dependency: `uv sync --group dev` |
 | `python -m evals.eval_generation`                           | DeepEval on the newest report: Faithfulness, Groundedness (G-Eval) and Answer Relevancy for all 7 sections, judged against the saved prompt. Uses OpenAI `gpt-4o` (paid). Dev dependency: `uv sync --group dev` |
 
 
@@ -223,23 +223,31 @@ Routes: `POST /reports` (202; 409 while a run is going), `GET /reports/{id}` (st
 │   ├── rag/                           # compliance corpus in Qdrant
 │   │   ├── run_ingestion_pipeline.py  # load local/remote PDFs and websites
 │   │   ├── ingestion_pipeline.py      # parse → split → embed → store
-│   │   ├── parser.py                  # read PDFs and web pages
+│   │   ├── parser.py                  # read PDFs (PyMuPDF, tables kept as rows) and web pages
 │   │   ├── vector_store.py            # Qdrant write and search
-│   │   ├── retriever.py               # find the most similar chunks (retrieve-only)
-│   │   └── model_schema.py            # chunk and retrieve types
+│   │   └── model_schema.py            # parsed document and chunk types
 │   └── logging_exception/
-│       ├── logger.py                  # structured logging (run ID, secrets masked)
-│       └── custom_exception.py        # app exceptions
+│       └── logger.py                  # structured logging (run ID, secrets masked)
 ├── tests/                             # unit tests (fake data, no API calls)
 ├── evals/
 │   ├── eval_tools.py                  # per-search result: kept / failed / empty (no API calls)
 │   ├── eval_retrieval.py              # DeepEval retrieval scores on the golden set (paid)
-│   ├── retrieval_golden_set.yaml      # 27 compliance questions with the chunks that answer them
+│   ├── retrieval_golden_set.yaml      # 26 compliance questions with the chunks that answer them
 │   ├── eval_generation.py             # DeepEval LLM-judge scores per report section (paid)
 │   └── common.py                      # finds the newest saved report or research file
 ├── processed_evidence/                # research_results_*.json (evidence packet)
 └── reports/                           # report_*.md and report_*.json
 ```
+
+---
+
+## Known limits
+
+- Compliance covers national food law plus Maharashtra (FSS Act, Shops and Establishments Act 2017 with the 2025 Ordinance, the FSSAI 2026 licensing order, the state fire service). City licences (municipal trade licence, police eating-house licence) are not in the knowledge base, so the report only names who issues them. Another state as input would still get Maharashtra rules. The 2025 Labour Codes and pollution-board consent are not covered.
+- Google Trends is India-wide for the concept. There is no city-level demand data, no footfall data and no official locality demographics (locality figures come from public area guides).
+- Retrieval finds the right chunk more often than it ranks it first (Contextual Recall 0.93 vs Precision 0.83 on the 26 golden questions); there is no reranker.
+- The writing model (`gpt-4o-mini`) sometimes skips or misreads a fact that is in its evidence (seen: fire NOC left out, wrong licensing officer, trend direction). The compliance section tells the reader to confirm rules with the issuing authority.
+- The LLM judge in `eval_generation` penalised correct amended law values and cannot see omitted facts, so reports are also checked by hand against the saved evidence.
 
 ---
 

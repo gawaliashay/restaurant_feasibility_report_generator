@@ -1,4 +1,4 @@
-"""RAG dataclasses: parsed docs, chunks for ingest, chunks from retrieve."""
+"""RAG dataclasses: parsed documents and chunks for ingestion."""
 
 from dataclasses import dataclass, field
 from typing import Any
@@ -18,10 +18,3 @@ class DocumentChunk:
 
     def to_dict(self) -> dict[str, Any]:
         return {"text": self.text, "metadata": self.metadata}
-
-
-@dataclass
-class RetrievedChunk:
-    text: str
-    score: float
-    metadata: dict[str, Any] = field(default_factory=dict)

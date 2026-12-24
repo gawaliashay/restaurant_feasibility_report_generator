@@ -27,6 +27,3 @@ class WorkflowState(TypedDict, total=False):
 
     # Section Reports
     section_reports: Annotated[dict[str, Any], operator.or_]
-
-    # Export Paths
-    export_paths: dict[str, Any]

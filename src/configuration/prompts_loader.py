@@ -6,7 +6,6 @@ import yaml
 from pathlib import Path
 from typing import Any
 
-from src.logging_exception.custom_exception import CustomException
 from src.logging_exception.logger import logger
 
 
@@ -15,12 +14,9 @@ class PromptsLoader:
         self.path = Path(path)
         if not self.path.exists():
             raise FileNotFoundError(f"Prompts file not found: {self.path}")
-        try:
-            with open(self.path, encoding="utf-8") as f:
-                self.prompts: dict[str, Any] = yaml.safe_load(f) or {}
-            logger.info("Prompts loaded", path=str(self.path))
-        except Exception as exc:
-            raise CustomException(f"Failed to load prompts from {self.path}", exc)
+        with open(self.path, encoding="utf-8") as f:
+            self.prompts: dict[str, Any] = yaml.safe_load(f) or {}  # a YAML error names the line and column itself
+        logger.info("Prompts loaded", path=str(self.path))
 
     def get_prompt(self, section: str, name: str, default: str | None = None) -> str:
         text = self.prompts.get(section, {}).get(name)

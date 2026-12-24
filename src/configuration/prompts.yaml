@@ -42,7 +42,7 @@ reporting:
     Demand for this cuisine/format here, or India if that is all Insights give.
 
     ## Demand Signals
-    Bullets. Trends: pattern, typical range, date span — not every week. Other local demand facts.
+    Bullets. Trends: whether interest rose, fell or stayed flat (first-half vs second-half average), typical range, date span — not every week. Other local demand facts.
     Do not treat frozen-food or nationwide TAM as local demand for this concept.
 
     ## Implications for Opening
@@ -68,14 +68,15 @@ reporting:
     Name only competitors that are in the table; use the count and price range stated above the table.
 
     ## Competitor Landscape
-    Short prose: how many competitors the table shows, their price range, common services, standouts.
+    Short prose: how many competitors the table shows, their price range, standouts.
     Mention owner-priority services (e.g. bar) only if the table/Insights show them.
 
     ## Pricing and Services
-    Bullets: copy the price groups stated below the table (do not regroup); dominant services from its Services column.
+    Bullets: copy the price groups stated below the table (do not regroup); name services shown in the Services column, without counting them.
 
     ## Positioning Gaps
     Bullets — only gaps the table/Insights prove.
+    A service shown for any place in the table is not a gap.
     Do not infer that competitors lack rooftop, liquor, or live music from silence.
 
   location_analysis_prompt: |
@@ -116,7 +117,7 @@ reporting:
     Lead with locality figures (area, population, density) when present.
 
     ## Population Profile
-    Short prose, then bullets: size, density, age, language, governance. Mark city-wide vs locality.
+    Short prose, then one bullet per figure the Insights state (size, density, age, language, governance); skip the rest. Mark city-wide vs locality.
 
     ## Key Insights
     Bullets: what those numbers imply for daytime vs evening trade. Do not invent income.
@@ -126,6 +127,7 @@ reporting:
 
   compliance_requirements_prompt: |
     What the owner must obtain and obey.
+    If Insights give an older and an amended value for the same rule, use the amended value and name the amendment.
     Skip liquor/school/hotel rules unless Insights support them or owner priority asks for them.
     If owner priority asks for liquor/music/rooftop and Insights lack it, one sentence under Required Licenses — do not invent.
 
@@ -141,23 +143,25 @@ reporting:
     Use a heading only when Insights support it.
 
     ## Compliance Overview
-    Short prose.
+    Short prose. End with one line: rules are summarised from official texts; confirm with the issuing authority.
 
     ## Required Licenses
-    Bullets: license name and any stated condition or cost.
+    Bullets: each licence, registration or NOC with its condition from Insights (turnover band, worker count, documents) and any cost.
+    Local licences that Insights lack (municipal trade or health licence, police eating-house licence): one bullet naming
+    who issues them and "confirm documents and fees with them". No other details.
     Include music/liquor when Insights have them or owner priority asks and Insights support them.
 
     ## Hours and Staffing
-    Bullets.
+    Bullets: daily and weekly hour limits, rest interval, spread-over, overtime, weekly holiday, women's working hours.
 
     ## Penalties
-    Bullets: amounts and triggers.
+    Bullets: the amount (and any jail term) and the exact offence it is for, as Insights word it.
 
     ## Regulatory Authorities
-    Bullets: who issues what.
+    Bullets: who issues or enforces what, using the officer or body exactly as Insights name it.
 
     ## Timeline
-    Bullets: processing and validity.
+    Bullets: processing times and validity that Insights state.
 
     ## Owner Checklist
     Numbered, in a sensible order.

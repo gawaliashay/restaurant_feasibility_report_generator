@@ -107,3 +107,8 @@ def test_name_links_to_google_maps_when_there_is_a_link():
     place = {**_place("Garden Vadapav", 4731), "url": "https://www.google.com/maps?cid=1"}
     assert _rows(build_competitor_table([place]))[0].startswith(
         "| [Garden Vadapav](https://www.google.com/maps?cid=1) |")
+
+
+def test_price_range_ignores_googles_one_rupee_floor():
+    table = build_competitor_table([_place("Stall", 50, price="₹1–200"), _place("Fancy", 40, price="₹400–1,600")])
+    assert "Prices: ₹200 to ₹1,600." in table
