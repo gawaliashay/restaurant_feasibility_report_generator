@@ -16,7 +16,6 @@ from typing import Literal
 
 from fastapi import BackgroundTasks, FastAPI, HTTPException
 from fastapi.responses import FileResponse
-from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from src.logging_exception.logger import logger
@@ -28,7 +27,6 @@ jobs: dict[str, dict] = {}
 start_lock = threading.Lock()  # two requests at the same moment can't both start a run
 MEDIA_TYPES = {"md": "text/markdown", "json": "application/json"}
 HOME_PAGE = Path(__file__).parent / "static" / "index.html"
-app.mount("/static", StaticFiles(directory=HOME_PAGE.parent), name="static")  # page files, e.g. the background pattern
 
 
 class ReportRequest(BaseModel):
