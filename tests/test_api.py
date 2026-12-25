@@ -1,5 +1,6 @@
 from unittest.mock import patch
 
+import pytest
 from fastapi.testclient import TestClient
 
 from app import main
@@ -27,6 +28,14 @@ def test_home_page_is_served():
 def test_empty_field_is_rejected_before_any_paid_call():
     with patch.object(main, "run_pipeline") as pipeline:
         response = client.post("/reports", json={**REQUEST, "city": ""})
+    assert response.status_code == 422
+    pipeline.assert_not_called()
+
+
+@pytest.mark.parametrize("field, value", [("city", "Mumbai"), ("state", "Karnataka"), ("country", "Nepal")])
+def test_location_outside_pune_is_rejected_before_any_paid_call(field, value):
+    with patch.object(main, "run_pipeline") as pipeline:
+        response = client.post("/reports", json={**REQUEST, field: value})
     assert response.status_code == 422
     pipeline.assert_not_called()
 
