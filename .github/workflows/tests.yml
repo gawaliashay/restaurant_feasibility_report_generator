@@ -1,0 +1,21 @@
+# Runs the tests on GitHub for every pull request and every push to main.
+# No real API keys: the tests mock every paid call (OpenAI, Tavily, SerpAPI, Qdrant).
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    env:
+      OPENAI_API_KEY: test-key-not-real  # the OpenAI client needs a key to be created; no call is made
+    steps:
+      - uses: actions/checkout@v4        # download the repo
+      - uses: astral-sh/setup-uv@v6      # install uv
+        with:
+          python-version: "3.13"
+      - run: uv sync --locked            # install exact versions from uv.lock
+      - run: uv run pytest -q            # run the tests
