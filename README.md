@@ -4,6 +4,14 @@ A founder putting money into a site needs a **local** answer: this cuisine, this
 
 This project writes one **report** (Markdown and JSON) for that decision: demand, competitors, access, who lives nearby, licenses, risks, and a **GO / CONDITIONAL GO / NO GO** with next steps.
 
+## Screenshots
+
+| Fill in your idea | Report is generated | Structured report |
+|---|---|---|
+| ![Form](docs/images/form.png) | ![Generating](docs/images/generating.png) | ![Report](docs/images/report.png) |
+
+[See a full sample report](docs/images/full_report.png)
+
 ---
 
 ## The real problem

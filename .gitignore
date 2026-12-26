@@ -380,6 +380,7 @@ service-account*.json
 *.jpg
 *.jpeg
 *.png
+!docs/images/*.png
 *.gif
 *.bmp
 *.tiff

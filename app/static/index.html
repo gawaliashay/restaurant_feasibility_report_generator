@@ -78,12 +78,17 @@
     body:not(.filling) .column { gap: .5rem; }
 
     /* big spinner with the timer inside it */
-    #loader { display: none; place-items: center; position: relative; width: 160px; height: 160px;
-              margin: 3rem auto; font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+    /* while generating: a full-screen dark layer over the page, spinner in the middle */
+    #overlay { display: none; position: fixed; inset: 0; z-index: 10; flex-direction: column;
+               align-items: center; justify-content: center; gap: 1.25rem;
+               background: rgba(13, 13, 13, .95); backdrop-filter: blur(8px); }
+    body.generating #overlay { display: flex; }
+    #loader { display: grid; place-items: center; position: relative; width: 200px; height: 200px;
+              font-size: 2.2rem; font-variant-numeric: tabular-nums; }
+    #loader-text { font-size: 1.2rem; color: var(--text); margin: .5rem 0 0; }  /* the changing message */
+    #overlay small { color: var(--muted); }
     #loader::before { content: ""; position: absolute; inset: 0; border-radius: 50%;
                       border: 6px solid var(--border); border-top-color: var(--text); animation: spin 1s linear infinite; }
-    body.generating #loader { display: grid; }
-    body.generating #status { text-align: center; }
     @keyframes spin { to { transform: rotate(360deg); } }
 
     @media (max-width: 640px) { form { grid-template-columns: 1fr; } }  /* phones: one column */
@@ -120,7 +125,11 @@
   </form>
 
   <p id="status"></p>
-  <div id="loader">0:00</div>
+  <div id="overlay">  <!-- covers the whole screen while the report is generated -->
+    <div id="loader">0:00</div>
+    <p id="loader-text"></p>
+    <small>Your feasibility report takes a few minutes. Grab a chai ☕</small>
+  </div>
   <p id="downloads"></p>
   <article id="report"></article>
   </main>
@@ -133,14 +142,23 @@
     const downloads = document.getElementById("downloads");
     const report = document.getElementById("report");
     const loader = document.getElementById("loader");
+    const loaderText = document.getElementById("loader-text");
+    const MESSAGES = [  // shown in turn every 6 s while the report runs (not live progress)
+      "🔍 Scouting competitors on Google Maps…", "🍽️ Reading what diners are saying…",
+      "📈 Checking food trends in Pune…", "📍 Exploring your neighbourhood's hotspots…",
+      "📜 Looking up FSSAI and Shops Act rules…", "⚖️ Weighing the risks and opportunities…",
+      "👨‍🍳 Plating up your feasibility report…",
+    ];
     let timer;
 
     function startTimer() {  // shows minutes:seconds since Generate was clicked
       const start = Date.now();
       loader.textContent = "0:00";
+      loaderText.textContent = MESSAGES[0];
       timer = setInterval(() => {
         const seconds = Math.floor((Date.now() - start) / 1000);
         loader.textContent = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+        loaderText.textContent = MESSAGES[Math.floor(seconds / 6) % MESSAGES.length];  // next message every 6 s
       }, 1000);
     }
 
