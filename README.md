@@ -6,7 +6,7 @@ This project writes one **report** (Markdown and JSON) for that decision: demand
 
 ## Screenshots
 
-| Fill in your idea | Report is generated | Structured report |
+| Fill in your idea | Report is generating | Structured report |
 |---|---|---|
 | ![Form](docs/images/form.png) | ![Generating](docs/images/generating.png) | ![Report](docs/images/report.png) |
 
