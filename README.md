@@ -167,9 +167,20 @@ The research JSON saves the run's inputs (concept, location, …). The report JS
 
 RAG ingest is not a pipeline stage: `python -m src.rag.run_ingestion_pipeline` fills Qdrant. Retrieve runs inside research (compliance).
 
+GitHub Actions (`.github/workflows/tests.yml`) runs the unit tests on every pull request and every push to `main`. Every paid call is mocked, so no real API keys are needed.
+
 HTTP API and demo page (same pipeline): `uv run uvicorn app.main:app --reload` (development; in production drop `--reload` and run one worker).
 Open [http://127.0.0.1:8000/](http://127.0.0.1:8000/) for a form that starts a report, checks its status every 5 seconds and shows the finished report with download links. API docs: [/docs](http://127.0.0.1:8000/docs).
 Routes: `POST /reports` (202; 409 while a run is going), `GET /reports/{id}` (status), `GET /reports/{id}/download?file_format=md|json`, `GET /health`. Jobs are kept in memory, so a restart forgets them; report files stay on disk.
+
+Run the API in Docker (one process, as a non-root user; keys are passed at run time, never built into the image):
+
+```bash
+docker build -t restroscope .
+docker run --env-file .env -p 8000:8000 restroscope
+```
+
+Then open [http://127.0.0.1:8000/](http://127.0.0.1:8000/). Reports and logs are written inside the container, so they are lost when the container is removed.
 
 ---
 
@@ -182,6 +193,9 @@ Routes: `POST /reports` (202; 409 while a run is going), `GET /reports/{id}` (st
 ├── pyproject.toml                     # the package list, and pytest settings
 ├── uv.lock                            # exact versions of every package (made by uv)
 ├── .env.example                       # copy to .env and fill API keys
+├── Dockerfile                         # image for the API (Python 3.13, uv.lock, non-root, one uvicorn process)
+├── .dockerignore                      # keeps secrets, tests and local data out of the image
+├── .github/workflows/tests.yml        # CI: runs the unit tests on every pull request
 ├── app/                               # HTTP API and demo page (same pipeline as CLI)
 │   ├── main.py                        # FastAPI routes; serves the page at /
 │   └── static/
